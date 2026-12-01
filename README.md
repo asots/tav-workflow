@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 TAV (Think-Act-Verify) is a structured workflow for scoped software changes. It separates analysis, execution, and verification so that every non-trivial edit is evidence-based, minimal, and checked before completion.
 
-**Version**: 3.22.0
+**Version**: 3.23.0
 **Status**: Stable
 
 The authoritative specification lives in [SKILL.md](skills/tav-workflow/SKILL.md). This README is an overview for humans; schemas, command tables, and output contracts are defined once in the skill file and referenced from here.
@@ -39,7 +39,7 @@ TAV workflow:
 ### Use something else for
 
 - Pure read-only questions: answer directly.
-- Rewrites, migrations, architecture overhauls, or multi-phase transformations: run `spec-driven-develop` first, then use TAV for each scoped implementation task.
+- Transformations meeting the L2 routing rule below: run `spec-driven-develop` first, then use TAV for each scoped implementation task. A rewrite or migration keyword alone is not enough.
 
 ## Task Tiers
 
@@ -47,9 +47,11 @@ TAV workflow:
 |------|-------|----------|
 | L0 | Micro change or obvious single-file patch | Single-pass lightweight TAV: evidence, edit, baseline check. No state file. |
 | L1 | Standard bug fix or feature across multiple files | Full Thinker -> Actor -> Verifier workflow |
-| L2 | Architecture, migration, schema, auth overhaul, distributed flow | `spec-driven-develop` first, then TAV per scoped task |
+| L2 | Two or more escalation signals, or a staged high-risk transition meeting both orchestration-exception conditions | `spec-driven-develop` first, then TAV per scoped task |
 
 `L0/L1/L2` is the TAV task tier for scope and risk. It is independent from Spec-Driven Develop's `Tier 0/1/2` delivery-batch dispatch tier for direct, delegated, or parallel execution.
+
+The default L2 route requires at least two of four signals: 3+ modules or a public contract break; multiple sessions or ~10+ files; architectural decisions; or acceptance beyond one TAV cycle. A single signal routes to TAV unless an irreversible data transformation, staged production cutover, or multi-version protocol/schema transition also requires separately verifiable stages that cannot be safely accepted or recovered within one coherent TAV cycle. Risk alone does not trigger L2; see [SKILL.md](skills/tav-workflow/SKILL.md) for the shared exception and its authority boundary.
 
 ## Key Features
 
@@ -124,5 +126,5 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 
 ---
 
-**TAV Workflow v3.22.0**
+**TAV Workflow v3.23.0**
 *Think-Act-Verify: evidence-based change, minimal execution, verified completion.*

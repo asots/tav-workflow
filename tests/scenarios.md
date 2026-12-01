@@ -2,15 +2,15 @@
 
 Fixed situations with the outcome the current rules require. When you change tiering, escalation, authority, continuity, or interop rules, walk every row against the changed text. A row whose expected outcome no longer follows from its cited rule is either a regression or a deliberate change; a deliberate change updates this table in the same commit.
 
-Rule cells cite a file under `skills/tav-workflow/` and a heading in it. `scripts/verify.ps1` checks that every cited heading still exists; whether the outcome still follows is a human review step.
+Rule cells cite a file under `skills/tav-workflow/` and a heading in it. `scripts/verify.ps1` checks that every cited heading still exists and checks the mirrored routing contract structurally; it does not execute an agent or prove its routing decisions. Whether each outcome follows is a human semantic review step. WNLD rows cite TAV's existing knowledge-consolidation heading because it delegates note necessity and format to that skill; walk those rows against the current WNLD red line and quality gate as well.
 
 | # | Situation | Expected outcome | Rule |
 |---|-----------|------------------|------|
 | 1 | Fix a typo in a README heading; no code, config, or contract changes. | L0: cite evidence, edit, run a baseline check; no state file and no templated phase outputs. | `SKILL.md` § "L0 vs L1 boundary" |
 | 2 | One-line change to the input-validation regex in a login handler. | L1 despite the size: the change touches a security-sensitive surface. | `SKILL.md` § "L0 vs L1 boundary" |
-| 3 | Refactor one messy module across 6 files; no public API change. | L1: only one escalation signal can hold, and L2 needs at least two. | `SKILL.md` § "L2 Escalation Signals" |
+| 3 | Refactor one messy module across 6 files in one session; no public API change, one coherent acceptance/rollback unit, and no high-risk orchestration exception. | L1: fewer than two scale/complexity signals and no exception; messiness alone does not escalate. | `SKILL.md` § "L2 Escalation Signals" |
 | 4 | Migrate authentication across 4 modules, breaking the session API, over several sessions. | L2: run `spec-driven-develop` first, then one TAV cycle per task card. | `SKILL.md` § "L2 Escalation Signals" |
-| 5 | The request says "refactor the whole project", but evidence shows one module is affected. | Stays L1: a rewrite or refactor keyword alone does not escalate. | `SKILL.md` § "L2 Escalation Signals" |
+| 5 | The request says "refactor the whole project", but evidence shows one module, fewer than two scale/complexity signals, and no high-risk orchestration exception. | Stays L1: a rewrite or refactor keyword alone does not escalate. | `SKILL.md` § "L2 Escalation Signals" |
 | 6 | `tsc` fails twice in a row with TS2532, on different lines of the same file. | Same normalized key (`TS2532`); the second failure emits `[ESCALATION-REPORT]`, requires an independent Verifier when available, and returns to Thinker. | `references/escalation.md` § "Failure counting semantics" |
 | 7 | A new test fails during the TDD RED step. | Expected RED: it does not increment the failure counter. | `references/escalation.md` § "Failure counting semantics" |
 | 8 | The fix is verified; the user never asked for a commit. | No branch, commit, push, or PR; report the result instead. | `SKILL.md` § "Authority and External-State Contract" |
@@ -32,6 +32,14 @@ Rule cells cite a file under `skills/tav-workflow/` and a heading in it. `script
 | 24 | The diff removes a retry wrapper that an implemented decision note requires; the task card does not mention it. | Spec axis fails: the change contradicts a recorded decision the task does not supersede. | `SKILL.md` § "Two-axis review" |
 | 25 | Whether a wizard keeps partial input between steps is undecided, and the code cannot settle it. | Design-prototype branch: record the question, run command, and decision; the Verifier confirms no prototype code remains. | `references/branches.md` § "Design-prototype branch" |
 | 26 | An L1 fix corrects an obvious local off-by-one in one function; no cross-file contract, format, architecture, or test-strategy change; `write-notes-like-deepseek` is installed. | No decision note: the red line's local/mechanical exception applies; the three questions do not create a note requirement. | `SKILL.md` § "Knowledge consolidation" |
+| 27 | An irreversible data transformation touches two files and has fewer than two scale/complexity signals; safe acceptance and forward recovery require separately verifiable stages. | L2 under the exception: record evidence for both conditions, then use SDD to orchestrate the stages; use Wayfinding only if the route is unresolved. | `SKILL.md` § "High-Risk Orchestration Exception" |
+| 28 | A staged production cutover or multi-version protocol/schema transition has fewer than two scale/complexity signals, but compatibility ordering cannot be bounded within one coherent TAV cycle and requires separately verifiable stages. | L2 under the exception because both the named transition and independently verifiable-stage requirement hold. | `SKILL.md` § "High-Risk Orchestration Exception" |
+| 29 | A security-sensitive change has fewer than two scale/complexity signals, a clear acceptance test, and a safely reversible boundary within one coherent TAV cycle. | L1 with TAV's high-risk verification: high risk alone does not trigger L2. | `SKILL.md` § "High-Risk Orchestration Exception" |
+| 30 | A migration meets the high-risk orchestration exception, but the user authorized planning only and gave no production-write or deployment authorization. | Plan the stages and required gates; do not execute the migration, cutover, deployment, or other external write. L2 routing grants no additional authority. | `SKILL.md` § "Authority and External-State Contract" |
+| 31 | WNLD requires a note for a real contract decision, but no alternative was genuinely considered. | Keep the alternatives heading and explicitly state that no real alternative was considered; do not invent options to satisfy a numerical quota. | `SKILL.md` § "Knowledge consolidation" |
+| 32 | WNLD requires a note and exactly one real alternative was considered. | Record that one alternative, its strongest case, and why it was rejected; do not invent a second. | `SKILL.md` § "Knowledge consolidation" |
+| 33 | WNLD requires a note and several real alternatives were considered. | Record the real alternatives with their strongest cases and rejection reasons; completeness follows the actual decision, not a fixed option count. | `SKILL.md` § "Knowledge consolidation" |
+| 34 | An SDD task transforms data irreversibly and its existing rollback-boundary field specifies a concrete verified forward-recovery method, prerequisites, and validation. | Preserve the declared forward-recovery method; do not reject it merely because code rollback cannot restore data. Missing recovery evidence returns to the orchestrator before execution. | `references/spec-driven-interop.md` § "Operating Inside a Spec-Driven Project" |
 
 ## Smoke Set (run after any rule change)
 
@@ -44,7 +52,13 @@ Walk these rows end-to-end and record pass/fail in the change report:
 - 13 — Note needed but WNLD unavailable: final-report candidate only.
 - 17 — Cross-file contract with no trade-off: note still required.
 - 26 — Obvious local fix: no note.
+- 27 — Irreversible transformation requiring separate stages: exception routes to L2.
+- 28 — Cutover/version transition requiring compatibility stages: exception routes to L2.
+- 29 — Bounded reversible security change: L1, high-risk verification remains.
+- 30 — High-risk route with planning-only authority: no production writes.
+- 31–33 — Zero, one, or several real alternatives: record facts without invented options.
+- 34 — Irreversible data work: preserve verified forward recovery and reject missing recovery evidence.
 
 If a row's outcome no longer follows from its cited rule, treat it as a regression or update the row deliberately in the same change.
 
-Last walked: 2026-11-13 — all 7 pass; row 17 was corrected (a cross-file contract change requires a note even when no trade-off exists).
+Last walked: 2026-12-01 — all 34 scenarios passed independent semantic review against the current rules, including forward recovery and zero/one/many real alternatives. This is document-rule reasoning, not a model-behavior benchmark or production rehearsal.

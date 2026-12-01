@@ -1,5 +1,13 @@
 # TAV Workflow Changelog
 
+## Version 3.23.0 (2026-12-01)
+
+### Bounded high-risk orchestration and decision-note routing
+
+- **Added**: L2 may bypass the default two-of-four threshold only when an irreversible data transformation, staged production cutover, or multi-version protocol/schema transition requires separately verifiable stages that cannot be safely accepted or recovered within one coherent TAV cycle. High risk alone remains L1; the exception does not grant operational authority.
+- **Changed**: Note necessity remains exclusively owned by `write-notes-like-deepseek`; its local-fix exemption, durable-decision triggers, and real-alternatives-only rule are explicit in TAV's handoff.
+- **Changed**: Compatibility floors are `spec-driven-develop >=1.32.0` and `write-notes-like-deepseek >=1.2.0`.
+
 ## Version 3.22.0 (2026-11-13)
 
 ### Decision-note ownership, L0 maintenance, and host declarations

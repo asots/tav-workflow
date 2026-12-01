@@ -23,6 +23,22 @@ function Fail($msg) { Write-Host "FAIL: $msg" -ForegroundColor Red; $script:fail
 function Ok($msg)   { Write-Host "OK:   $msg" -ForegroundColor Green }
 function Read-Text([string]$path) { Get-Content $path -Raw -Encoding UTF8 }
 
+# Return one Markdown section, including its heading, without adjacent peers.
+function Get-Section([string]$text, [string]$heading) {
+  $lines = $text -split "`r?`n"
+  $start = -1
+  for ($i = 0; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match ('^(#{1,6})\s+' + [regex]::Escape($heading) + '\s*$')) { $start = $i; break }
+  }
+  if ($start -lt 0) { return $null }
+  $level = ($lines[$start] -replace '^(#+).*$', '$1').Length
+  $end = $lines.Count
+  for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+    if ($lines[$i] -match '^(#{1,6})\s' -and $Matches[1].Length -le $level) { $end = $i; break }
+  }
+  return ($lines[$start..($end - 1)] -join "`n").Trim()
+}
+
 # True when $text has a heading named exactly $anchor (optionally followed by a
 # parenthetical qualifier), or a line-leading label, plain or bold, then ':' or '('.
 function Test-Anchor([string]$text, [string]$anchor) {
@@ -149,7 +165,7 @@ if (-not (Test-Path $specSkillPath)) {
 } else {
   $specSkill = Read-Text $specSkillPath
   $em = [string][char]0x2014  # em dash, kept out of literals for ANSI-codepage safety
-  $fallback = "A refactor confined to one module $em however messy $em stays at L1 (TAV territory)."
+  $fallback = "A refactor confined to one module $em however messy $em stays at L1 (TAV territory) when fewer than two escalation signals hold and the high-risk orchestration exception does not apply."
   if ($skill -notlike "*$fallback*" -or $specSkill -notlike "*$fallback*") {
     Fail 'L2 fallback sentence is not verbatim-identical across repos'
   } else { Ok 'L2 fallback sentence is verbatim-identical across repos' }
@@ -173,14 +189,46 @@ if (-not (Test-Path $specSkillPath)) {
     else { Ok 'three-layer state ownership block is mirrored across repos' }
   }
 
-  # L2 needs at least two signals: the routing descriptions and both signal sentences
+  # Structural routing-contract checks, not executable tests of agent decisions.
+  # The default threshold remains; the bounded exception must be mirrored intact.
+  # Walk tests/scenarios.md separately to assess whether outcomes follow the rules.
   $specFront = if ($specSkill -match '(?s)^---\r?\n(.*?)\r?\n---') { $Matches[1] } else { '' }
   $failsBefore = $script:fail
   if (-not $frontmatter.Contains('at least two')) { Fail 'tav description lost the at-least-two L2 threshold' }
   if (-not $specFront.Contains('at least two')) { Fail 'spec description lost the at-least-two L2 threshold' }
-  if (-not $skill.Contains('Escalate to L2 only when **at least two** of these hold')) { Fail 'tav L2 signal sentence lost its at-least-two threshold' }
-  if (-not $specSkill.Contains('only when **at least two** of these hold')) { Fail 'spec L2 signal sentence lost its at-least-two threshold' }
-  if ($script:fail -eq $failsBefore) { Ok 'at-least-two L2 threshold holds in both descriptions and signal sentences' }
+  $routingSections = @(
+    @{ Name = 'tav'; Text = (Get-Section $skill 'L2 Escalation Signals') },
+    @{ Name = 'spec'; Text = (Get-Section $specSkill 'Escalation Signals') }
+  )
+  foreach ($routing in $routingSections) {
+    if (-not $routing.Text) { Fail "$($routing.Name) L2 escalation section missing"; continue }
+    if (-not $routing.Text.Contains('**at least two**')) { Fail "$($routing.Name) L2 escalation section lost its default threshold" }
+    if (-not $routing.Text.Contains('High-Risk Orchestration Exception')) { Fail "$($routing.Name) L2 escalation section does not route to the bounded exception" }
+    if ($routing.Text -match 'only when\s+\*\*at least two\*\*|Do not choose L2 unless at least two') { Fail "$($routing.Name) L2 escalation section still excludes its documented exception" }
+  }
+  if ($script:fail -eq $failsBefore) { Ok 'default at-least-two threshold and exception routing are documented on both sides' }
+
+  $exceptionHeading = 'High-Risk Orchestration Exception'
+  $tavException = Get-Section $skill $exceptionHeading
+  $specException = Get-Section $specSkill $exceptionHeading
+  $failsBefore = $script:fail
+  if (-not $tavException -or -not $specException) { Fail 'high-risk orchestration exception missing from one side of the routing contract' }
+  else {
+    if ($tavException -cne $specException) { Fail 'high-risk orchestration exception differs across repos' }
+    foreach ($fp in @(
+      'only when **both** conditions hold',
+      '1. The work involves an irreversible data transformation, a staged production cutover, or a multi-version protocol/schema transition.',
+      '2. Safe acceptance, compatibility ordering, or rollback/forward recovery cannot be bounded within a single coherent TAV cycle and requires separately verifiable stages.',
+      'Record evidence for both conditions',
+      'High risk alone does not trigger L2',
+      'a bounded, safely reversible security-sensitive change stays L1',
+      'never authority',
+      'still require their own explicit authorization'
+    )) {
+      if (-not $tavException.Contains($fp)) { Fail "high-risk orchestration exception lost a required boundary: '$fp'" }
+    }
+  }
+  if ($script:fail -eq $failsBefore) { Ok 'high-risk exception is mirrored with both conditions, L1 boundary, and separate authority (structural check only)' }
 
   # Phase 0 must name the tombstone fields that spec's progress template defines
   $phase0 = [regex]::Match($skill, '(?ms)^## Phase 0: Continuity Check.*?(?=^## )').Value

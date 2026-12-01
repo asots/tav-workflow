@@ -1,12 +1,12 @@
 ---
 name: tav-workflow
-description: Use for scoped code changes, bug fixes, configuration updates, feature adjustments, and local refactors that need evidence-based analysis, minimal execution, and verification. Use spec-driven-develop first only when at least two L2 escalation signals hold; a bare rewrite, migration, or refactor keyword is not sufficient.
+description: Use for scoped code changes, bug fixes, configuration updates, feature adjustments, and local refactors that need evidence-based analysis, minimal execution, and verification. Use spec-driven-develop first when at least two L2 escalation signals hold or the bounded high-risk orchestration exception applies; a bare rewrite, migration, or refactor keyword is not sufficient.
 license: MIT
 metadata:
-  version: 3.22.0
+  version: 3.23.0
 compatibility:
-  spec-driven-develop: ">=1.31.0"  # spec-tav/v1 handoff contract
-  write-notes-like-deepseek: ">=1.1.0"    # Phase 4 knowledge consolidation; note necessity owned by its red line
+  spec-driven-develop: ">=1.32.0"  # spec-tav/v1 handoff contract
+  write-notes-like-deepseek: ">=1.2.0"    # Phase 4 knowledge consolidation; note necessity owned by its red line
   open-code-review: ">=1.1.0"       # Verifier Standards axis, delegation only; requires ocr CLI >=1.9.0
 ---
 
@@ -36,7 +36,7 @@ Use this skill to prevent unplanned edits, hidden assumptions, and unverified co
 ### Do not use this skill for
 
 - Pure read-only explanations or repository searches.
-- Full-project rewrites, migrations, framework rebuilds, schema overhauls, or broad transformations that satisfy at least two L2 escalation signals below. Use `spec-driven-develop` first, then apply TAV to each scoped task.
+- Transformations that satisfy at least two L2 escalation signals below, or the High-Risk Orchestration Exception. Use `spec-driven-develop` first, then apply TAV to each scoped task. A rewrite, migration, or security-sensitive change alone does not select L2.
 
 ---
 
@@ -48,7 +48,7 @@ Choose the smallest workflow that is still safe. See `references/change-classifi
 |------|-------|-------------------|
 | L0 | Micro change, localized single-file patch, non-behavioral config value | Lightweight TAV in a single pass: cite evidence, edit, run a baseline check. No state file, no templated phase outputs. A config value change that alters runtime defaults or public configuration semantics is L1, not L0. |
 | L1 | Standard bug fix or feature touching multiple files | Full TAV: Thinker plan, Actor implementation, quality gates, Verifier review. |
-| L2 | Work satisfying at least two L2 escalation signals below; common examples include broad architecture, migration, auth, schema, or distributed-flow overhauls | Run `spec-driven-develop` first; then execute independent scoped tasks with TAV. |
+| L2 | Work satisfying at least two L2 escalation signals below, or both conditions of the High-Risk Orchestration Exception | Run `spec-driven-develop` first; then execute independent scoped tasks with TAV. |
 
 `L0/L1/L2` is the TAV task tier for scope and risk. It is independent from Spec-Driven Develop's `Tier 0/1/2` delivery-batch dispatch tier for direct, delegated, or parallel execution.
 
@@ -65,16 +65,25 @@ A one-line typo, display-text correction, or local metadata change stays L0 only
 
 ### L2 Escalation Signals
 
-Keep this list in sync with `spec-driven-develop` § "Escalation Signals" and `references/change-classification.md` — all workflows must apply the same test. Escalate to L2 only when **at least two** of these hold; otherwise stay at L0/L1:
+Keep this list in sync with `spec-driven-develop` § "Escalation Signals" and `references/change-classification.md` — all workflows must apply the same test. By default, escalate to L2 when **at least two** of these hold; fewer signals stay at L0/L1 unless the High-Risk Orchestration Exception applies:
 
 - The change spans 3+ modules/subsystems, or breaks a public API/schema contract.
 - The work will realistically span multiple sessions or exceed ~10 files.
 - Architectural decisions are required (layering, dependency direction, technology selection).
 - Acceptance criteria cannot be defined within a single Thinker-Actor-Verifier cycle.
 
-A refactor confined to one module — however messy — stays at L1 (TAV territory).
+A refactor confined to one module — however messy — stays at L1 (TAV territory) when fewer than two escalation signals hold and the high-risk orchestration exception does not apply.
 
-When unsure between L0 and L1, choose L1. Do not choose L2 unless at least two escalation signals hold.
+When unsure between L0 and L1, choose L1. Record the satisfied signals or both exception conditions before selecting L2.
+
+### High-Risk Orchestration Exception
+
+Use L2 even with fewer than two scale/complexity signals only when **both** conditions hold:
+
+1. The work involves an irreversible data transformation, a staged production cutover, or a multi-version protocol/schema transition.
+2. Safe acceptance, compatibility ordering, or rollback/forward recovery cannot be bounded within a single coherent TAV cycle and requires separately verifiable stages.
+
+Record evidence for both conditions before routing to SDD; use its conditional Wayfinding gate only when the route is unresolved. High risk alone does not trigger L2: a bounded, safely reversible security-sensitive change stays L1 when fewer than two scale/complexity signals hold, with TAV's high-risk verification. This exception changes workflow rigor, never authority; production writes, migration execution, deployment, and other external operations still require their own explicit authorization.
 
 ---
 
@@ -255,7 +264,7 @@ Only complete after verification gates pass or are explicitly documented as unav
 
 Before writing the final report, evaluate whether this cycle produced durable engineering knowledge. Capture at most 1-3 concise memory or instruction rules per cycle; most tasks produce none — zero captures is the default outcome, not a failure. L0 tasks skip templated phase outputs but not the capture signals — a single-file patch can still hit a dependency gotcha or a user correction.
 
-These capture signals govern memory and instruction captures only. Decision-note necessity is owned by `write-notes-like-deepseek`'s red line, not by this signal list: a non-trivial change is recorded even when no capture signal fires.
+These capture signals govern memory and instruction captures only. Decision-note necessity is owned by `write-notes-like-deepseek`'s ordered red line, not by this signal list or the TAV tier. Apply that skill's decision order without redefining it here; contract decisions remain recorded even when cheap to reverse and no capture signal fires. L2 does not require a new note for every mechanical child task.
 
 Capture only when at least one signal holds:
 
@@ -277,7 +286,7 @@ Write target — resolve the memory surface before choosing a file. Items 1-3 ar
 1. **Existing governance or declared project memory surface** — in a spec-driven project, `docs/progress/MASTER.md` "Governance Status" wins; otherwise use the project's already declared memory surface. Do not create a competing source.
 2. **The platform's native project memory** — the default when no existing project declaration takes precedence and native memory is available.
 3. **A repo-local fallback** (`docs/memory/`) — only when the project already declares it or the user explicitly selects it. When selected, use one entry per file plus a `MEMORY.md` index line; commit it with the repository.
-4. **Domain surfaces** (`CONTEXT.md` glossary; decision notes) — confirmed canonical terms go to the glossary through the `domain-modeling` skill when available. Decision-note necessity is owned by the `write-notes-like-deepseek` skill's red line, not by the capture signals above: if the change is non-trivial under that skill's definition, write the note even when no capture signal fires. That skill owns the note location, format, verification gate, and archival; when it is unavailable, list the decision as a final-report candidate instead of hand-writing a note. Do not duplicate terms or decisions into general memory. Consume the Thinker's `Decision Candidates` field when present; do not reconstruct alternatives from memory. The note is written in Phase 4 when the cycle runs standalone or the orchestrator executes it directly; a lane or delegated cycle returns candidates and the orchestrator writes them at batch integration. The Thinker stays read-only, and a change that implements an existing proposed note moves it to implemented in the same change.
+4. **Domain surfaces** (`CONTEXT.md` glossary; decision notes) — confirmed canonical terms go to the glossary through the `domain-modeling` skill when available. `write-notes-like-deepseek` alone owns note necessity, location, format, verification gate, and archival; apply its ordered red line even when no capture signal fires. When it is unavailable, list the decision as a final-report candidate instead of hand-writing a note. Do not duplicate terms or decisions into general memory. Consume the Thinker's `Decision Candidates` field when present; record only alternatives genuinely considered, with no minimum count, and explicitly state `无` when there are none. The note is written in Phase 4 when the cycle runs standalone or the orchestrator executes it directly; a lane or delegated cycle returns candidates and the orchestrator writes them at batch integration. The Thinker stays read-only, and a change that implements an existing proposed note moves it to implemented in the same change.
 5. **An existing instruction surface** (`CLAUDE.md`, `AGENTS.md`, or an existing platform rule file) — high-bar exception, only for a rule that must be unconditionally present in every session. Add at most one line; link to the resolved memory surface for detail.
 
 If the knowledge fits none of these, list the candidate in the final report. Do not create ad-hoc files outside the resolved memory surface; decision notes written through the `write-notes-like-deepseek` skill are the sanctioned exception. Directory layout and operational mechanics (entry format, dedupe, append discipline) are in `references/implementation-guide.md` § "Knowledge Consolidation".
