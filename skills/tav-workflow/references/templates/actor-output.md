@@ -1,6 +1,12 @@
 **[Actor - Execution]**
 Phase 2 -> Executing
 
+### Session Assignment
+- Run/task/batch IDs: `<run-id>` / `<task-id>` / `<batch-id-or-none>`
+- Coordinator / owner session: `<session-id>` / `<session-id>`
+- Workspace / branch: `<resolved-workspace-path>` / `<branch-or-none>`
+- Owned write paths: `<paths>`
+
 ### Progress
 1. Completed `file/path` - change made.
 2. Completed `file/path` - change made.
@@ -24,6 +30,12 @@ Phase 2 -> Executing
 
 ### Blocked Items
 - None, or exact blocker with evidence.
+
+### Handoff
+- Changed and untracked paths: `<paths-or-none>`
+- Checks and results: `<commands and results>`
+- Commit state: committed / uncommitted / none
+- Remaining work and next action/owner: `<items>` / `<session-id-or-coordinator>`
 
 ### Notes
 - Any required deviation from the Thinker plan. If there is a deviation, stop and return to Thinker.

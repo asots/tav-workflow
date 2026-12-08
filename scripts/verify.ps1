@@ -83,8 +83,14 @@ if ((Read-Text 'CHANGELOG.md') -notmatch ('(?m)^## Version ' + [regex]::Escape($
 } else { Ok "CHANGELOG.md records current version $skillVer" }
 
 try {
-  $null = Read-Text $statePath | ConvertFrom-Json
+  $state = Read-Text $statePath | ConvertFrom-Json
   Ok 'state.json template is valid JSON'
+  foreach ($field in 'owner_session_id','coordinator_session_id','workspace_path','branch','owned_write_paths','last_handoff','next_action') {
+    if (-not $state.coordination.PSObject.Properties[$field]) { Fail "state.json coordination is missing '$field'" }
+  }
+  if (-not $state.coordination.owner_session_id -or -not $state.coordination.coordinator_session_id -or @($state.coordination.owned_write_paths).Count -eq 0) {
+    Fail 'state.json coordination example must identify an owner, coordinator, and at least one owned path'
+  }
 } catch {
   Fail "state.json template is invalid JSON: $($_.Exception.Message)"
 }
@@ -157,6 +163,19 @@ foreach ($doc in $docs) {
 }
 if ($script:fail -eq $failsBefore) { Ok "$citeCount section citations in SKILL.md, references/, and examples/ resolve" }
 
+$interop = Read-Text (Join-Path $skillDir 'references/spec-driven-interop.md')
+$guide = Read-Text (Join-Path $skillDir 'references/implementation-guide.md')
+$handoff = Read-Text (Join-Path $skillDir 'references/templates/verifier-output.md')
+$tavOwnership = $skill + $guide + $interop
+$ownershipBefore = $script:fail
+foreach ($fp in 'one named active writer', 'do not assign code-file ownership', 'State-file separation alone does not isolate code edits', 'explicit handoff or user reassignment', 'verifies workspace status/diff and untracked paths', 'not another task record', 'do not create a second durable sprint ledger') {
+  if (-not $tavOwnership.Contains($fp)) { Fail "multi-session TAV ownership contract missing: '$fp'" }
+}
+foreach ($fp in 'Session Assignment', 'Owned write paths', 'Session Handoff', 'Changed and untracked paths', 'Next action/owner') {
+  if (-not $handoff.Contains($fp)) { Fail "Verifier session handoff missing '$fp'" }
+}
+if ($script:fail -eq $ownershipBefore) { Ok 'TAV task owner, workspace, and handoff contract is present' }
+
 # 6. Cross-repo handoff contract with spec-driven-develop
 $specSkillPath = Join-Path $SpecPath 'plugins/spec-driven-develop/skills/spec-driven-develop/SKILL.md'
 if (-not (Test-Path $specSkillPath)) {
@@ -177,7 +196,7 @@ if (-not (Test-Path $specSkillPath)) {
     Fail 'execution-event payload is not canonical on both sides of the handoff'
   } else { Ok 'execution-event payload is canonical on both sides of the handoff' }
 
-  $statePattern = '(?ms)\*\*State ownership:\*\*\s*(.*?)(?:\n---|\z)'
+  $statePattern = '(?ms)\*\*State ownership:\*\*\s*(.*?)(?=\r?\n\*\*Session handoff:\*\*|\r?\n---|\z)'
   $tavStateMatch = [regex]::Match($interop, $statePattern)
   $specStateMatch = [regex]::Match($specSkill, $statePattern)
   if (-not $tavStateMatch.Success -or -not $specStateMatch.Success) {
@@ -188,6 +207,23 @@ if (-not (Test-Path $specSkillPath)) {
     if ($tavState -ne $specState) { Fail 'state ownership block differs across repos' }
     else { Ok 'three-layer state ownership block is mirrored across repos' }
   }
+
+  $handoffMatch = [regex]::Match($interop, '(?ms)\*\*Session handoff:\*\*\s*(.*?)\z')
+  $specParallelPath = Join-Path (Join-Path $SpecPath 'plugins/spec-driven-develop/skills/spec-driven-develop') 'references/parallel-protocol.md'
+  $specParallel = if (Test-Path $specParallelPath) { Read-Text $specParallelPath } else { '' }
+  $handoffBefore = $script:fail
+  if (-not $handoffMatch.Success) {
+    Fail 'TAV spec-driven-interop.md missing **Session handoff:** block'
+  } else {
+    $sessionHandoff = $handoffMatch.Groups[1].Value
+    foreach ($fp in 'one active execution-state writer', 'owner_session_id', 'resolved workspace and branch', 'untracked paths', 'do not create a second durable sprint ledger') {
+      if (-not $sessionHandoff.Contains($fp)) { Fail "TAV session handoff missing '$fp'" }
+    }
+  }
+  foreach ($fp in '## Independent Conversation Coordination', 'The conversation continuing the run is the **coordinator**', 'SESSION: <project> | run: <run-id>', 'serialized behind one named owner', 'never remove another session''s workspace') {
+    if (-not $specParallel.Contains($fp)) { Fail "SDD cross-session contract missing '$fp'" }
+  }
+  if ($script:fail -eq $handoffBefore) { Ok 'TAV session handoff matches SDD coordinator, workspace, and status contract' }
 
   # Structural routing-contract checks, not executable tests of agent decisions.
   # The default threshold remains; the bounded exception must be mirrored intact.

@@ -3,40 +3,23 @@ name: tav-workflow
 description: Use for scoped code changes, bug fixes, configuration updates, feature adjustments, and local refactors that need evidence-based analysis, minimal execution, and verification. Use spec-driven-develop first when at least two L2 escalation signals hold or the bounded high-risk orchestration exception applies; a bare rewrite, migration, or refactor keyword is not sufficient.
 license: MIT
 metadata:
-  version: 3.23.0
+  version: 3.24.0
 compatibility:
-  spec-driven-develop: ">=1.32.0"  # spec-tav/v1 handoff contract
-  write-notes-like-deepseek: ">=1.2.0"    # Phase 4 knowledge consolidation; note necessity owned by its red line
+  spec-driven-develop: ">=1.33.0"  # coordinator/worker contract and spec-tav/v1 handoff
+  write-notes-like-deepseek: ">=1.3.0"    # Phase 4 knowledge consolidation; note necessity owned by its red line
   open-code-review: ">=1.1.0"       # Verifier Standards axis, delegation only; requires ocr CLI >=1.9.0
 ---
 
 # TAV Workflow - Think, Act, Verify
 
-TAV is a disciplined workflow for changing software safely. It separates three responsibilities:
-
-1. **Thinker** - gather evidence, diagnose, and plan.
-2. **Actor** - make only the planned changes.
-3. **Verifier** - independently check correctness, side effects, and quality gates.
-
-Use this skill to prevent unplanned edits, hidden assumptions, and unverified completion claims.
+Disciplined workflow separating **Thinker** (read-only analysis and plan), **Actor** (minimal planned edits), and **Verifier** (independent diff, side-effect, and quality-gate check) to prevent unplanned edits and unverified completion claims.
 
 ---
 
 ## Trigger Conditions
 
-### Use this skill for
-
-- Bug fixes.
-- Scoped feature implementation.
-- Configuration updates.
-- Local refactors with a known target.
-- Dependency or workflow adjustments.
-- User requests such as "fix", "change", "implement", "add", "update", or equivalent Chinese phrasing.
-
-### Do not use this skill for
-
-- Pure read-only explanations or repository searches.
-- Transformations that satisfy at least two L2 escalation signals below, or the High-Risk Orchestration Exception. Use `spec-driven-develop` first, then apply TAV to each scoped task. A rewrite, migration, or security-sensitive change alone does not select L2.
+- **Use for**: bug fixes, scoped feature implementation, configuration updates, local refactors with a known target, dependency/workflow adjustments, or explicit change requests ("fix", "change", "implement", "add", "update", or Chinese equivalents).
+- **Do not use for**: pure read-only explanations/searches, or work satisfying at least two L2 escalation signals below or the High-Risk Orchestration Exception (run `spec-driven-develop` first, then TAV per scoped task; a bare rewrite, migration, or security-sensitive keyword does not select L2).
 
 ---
 
@@ -105,26 +88,18 @@ Without cleanup authorization, leave task state at `current_phase: complete`, se
 
 ## Phase 0: Continuity Check
 
-Every tier, including L0, runs the `docs/progress/MASTER.md` check below. L0 skips only the state-file checks: it never creates or resumes `.tav/state.json`.
+Every tier (including L0) runs the `docs/progress/MASTER.md` check below. L0 skips only `.tav/state*.json` checks and never creates state files.
 
-For L1 tasks, check for `.tav/state.json` in the target project root before any analysis or edits. If multiple L1 tasks are running concurrently in the same project, use a task-scoped state file named `.tav/state-<task_id>.json` instead, and resume only from the file whose `task_id` matches the current request.
+**MASTER.md check (all tiers)**:
+- If `docs/progress/MASTER.md` contains `**Workflow State**: archived`, it is a Spec-Driven tombstone, not an active plan; TAV never enters spec-driven task mode from it. When `Pending Operations` is `none`, run standalone. When pending operations are listed: an unrelated request runs standalone and lists them in the final report; a request to finish the archived run returns the archive pointer and exact next action to the Spec-Driven orchestrator (or stops and instructs the user to resume with `spec-driven-develop` — never execute pending operations in TAV).
+- If an active (non-tombstone) MASTER exists and this task belongs to that plan, follow `references/spec-driven-interop.md` for intake, write-back, and state ownership.
 
-- If it exists, matches the current task, and `last_update` is within 7 days, load it and resume from `current_phase`.
-- If `last_update` is older than 7 days, treat the state as stale and ask the user before resuming or replacing it.
-- If it describes a different task, ask the user before replacing or archiving it.
-- If it does not exist, start fresh.
-
-For every tier, also check for `docs/progress/MASTER.md` in the target project. If it contains the `**Workflow State**: archived` marker (the tombstone template prefixes the line with `> `), it is a Spec-Driven tombstone rather than an active plan, and TAV never enters spec-driven task mode from it. When `Pending Operations` is `none`, the current request proceeds as a standalone TAV task. When pending operations are listed, they block only a request to continue or finish that archived run: return the archive pointer and exact next action to the Spec-Driven orchestrator, or, when no orchestrator is running, stop and tell the user to resume the run with `spec-driven-develop`; never perform the pending operations inside a TAV cycle. An unrelated request proceeds as a standalone TAV task and lists the pending operations in the final report. Otherwise, if MASTER exists and the current task belongs to that active plan, follow `references/spec-driven-interop.md` for task intake, write-back, and state ownership.
-
-When a resumable TAV state has a non-null `origin.spec_run_id`, confirm that its run ID, task-card ID, delivery-batch ID, and rollback boundary still match the active MASTER/task card before resuming. A mismatch is different-task evidence: ask before replacing or archiving the state; never silently attach it to another plan.
-
-Create `.tav/state.json` only when the work is likely to span sessions or needs multiple Actor-Verifier iterations. For ordinary single-session L1 tasks, the platform's native task tracker is sufficient.
-
-Never let two TAV cycles write the same state file. `current_phase`, `todo_list`, and `failure_counts` belong to one task only and must not leak across parallel work.
-
-Key state fields: `current_phase` (`thinker|actor|verifier|complete|blocked`), `task_tier` (`L0|L1|L2`), `origin`, `cleanup_status`, `current_risk_level` (`low|medium|high|critical`), `todo_list`, `completed_steps`, `verification_commands`, `diagnosis`, `tdd`, `review_axes`, `failure_counts`, `last_update`. Read `references/templates/state.json` before creating the file for the first time; keep field names exactly as the template defines them. Store compact commands, results, and evidence pointers — never full logs or duplicated phase reports.
-
-Use the platform's native task tracker when available. In Claude Code, map workflow progress to `TaskCreate` and `TaskUpdate`. Do not assume `TodoWrite` or `TodoUpdate` exists.
+**Task state & session ownership (L1 only)**:
+- Check `.tav/state.json` (or `.tav/state-<task_id>.json` when concurrent L1 tasks share one project; resume only the file matching `task_id`). Create state only when work may span sessions or require multiple Actor-Verifier iterations; otherwise the platform's native task tracker suffices (`TaskCreate`/`TaskUpdate` in Claude Code — never assume `TodoWrite`/`TodoUpdate`).
+- Resume if the state matches the current task and `last_update` is within 7 days. Ask the user before resuming, replacing, or archiving if `last_update` is older than 7 days, if it describes a different task, or if a non-null `origin.spec_run_id` mismatches the active MASTER/task card (run ID, task-card ID, delivery-batch ID, or rollback boundary).
+- **Single active writer**: Task ID and state-file separation do not assign code-file ownership. Inside SDD, follow `MASTER.md` `Session Coordination` and `spec-driven-develop` § "Independent Conversation Coordination". Standalone, each task has one named active writer; another session may edit its state only after an explicit handoff or user reassignment, and verifies workspace status/diff and untracked paths before editing. Missing/unclear ownership means read-only intake only. Overlapping write paths require separately authorized worktrees or serialization under one owner; never infer worktree authority or treat elapsed time as a lease. Never let two cycles write the same state file.
+- Read `references/templates/state.json` before creating state and keep exact snake_case fields (`references/implementation-guide.md` § "State Lifecycle" owns full lifecycle mechanics); store only compact commands, results, and evidence pointers, never full logs.
+- For multiple conversations, orient meaningful task/phase/handoff/blocker boundaries with `SESSION: project | run/task | role | workspace` and `STATUS: COMPLETE|COMPLETE_WITH_NOTES|BLOCKED|NEEDS_INFO — result/blocker — next` (see SDD "Independent Conversation Coordination"). It is a snapshot, not another task record.
 
 ---
 
@@ -157,48 +132,32 @@ In Claude Code, when native plan mode is active, run the Thinker phase inside it
 
 ### Hard-bug diagnosis branch
 
-Use this branch when the failure resists an obvious first-pass explanation, is intermittent, is a performance regression, or the user explicitly asks for diagnosis/debugging. Ordinary scoped fixes keep the standard Thinker flow. Read `references/branches.md` § "Hard-bug diagnosis branch" and follow it: establish a red-capable feedback loop before theorizing, reproduce and minimize, rank falsifiable hypotheses, probe one variable at a time, plan the regression proof at the correct seam, and close the loop. File-changing probes run through the diagnostic Actor micro-loop defined there; the Thinker stays read-only, and diagnosis stops with a report when no usable feedback loop can be built.
+Trigger: intermittent, performance, non-obvious failures, or explicit diagnosis requests. Follow `references/branches.md` § "Hard-bug diagnosis branch" (red-capable feedback loop, minimized repro, ranked falsifiable hypotheses, one-variable probes via the diagnostic Actor micro-loop while Thinker stays read-only). Stop with a report if no usable feedback loop can be built.
 
 ### Design-prototype branch
 
-Use this branch when a plan decision hinges on how a state model, interaction, or interface should behave and repository evidence cannot settle it — the question is "does this design feel right?", not "why does this fail?". Follow `references/branches.md` § "Design-prototype branch": build a throwaway prototype that answers that single question, record the question, run command, and validated decision in the Thinker output, and let the Verifier confirm no prototype code remains in the delivered change. Use the `prototype` skill when the platform provides it.
+Trigger: a plan decision hinges on how a state model, interaction, or interface should feel and repo evidence cannot settle it. Follow `references/branches.md` § "Design-prototype branch" (use the `prototype` skill when available): record the question, run command, and validated decision; Verifier confirms zero prototype residue remains.
 
 ### Required Thinker output
 
-For every L1 cycle, read and fill `references/templates/thinker-output.md`. That template is the canonical Thinker output schema; do not replace it with an abbreviated inline format. Mark non-applicable hard-bug, test-seam, and design-prototype fields explicitly rather than omitting them.
-
-After Thinker completes, update native task tracking (and `.tav/state.json` if it exists).
+For L1, fill `references/templates/thinker-output.md` verbatim (mark unused optional branches `Not applicable`), then update native task tracking and `.tav/state.json` (if active).
 
 ---
 
 ## Phase 2: Actor - Atomic Implementation
 
-Actor executes the approved todo list. Do not perform unrelated refactors.
+Execute the approved todo list in order using minimal edits matching surrounding style; prefer editing existing files and avoid unrelated refactors, unrequested comments, abstractions, dependencies, or reformatting.
 
-### Required actions
-
-1. Complete todo items in order unless dependencies require otherwise.
-2. Use minimal edits that match surrounding style.
-3. Prefer editing existing files over creating new ones.
-4. Keep changes cohesive and small enough to avoid truncation.
-5. Update `completed_steps` after each meaningful chunk.
-6. For long task cards (5+ todo items or an expected diff beyond ~300 lines), checkpoint proactively: after every 3-4 completed todos, persist progress (`.tav/state.json` when in use, otherwise the native task tracker) and run the cheapest relevant gate (syntax or type check) on the touched files before continuing. Recovery from a mid-task interruption must never depend on conversation memory. When the card came from a Spec-Driven plan, `XL` is invalid at task level; return it for decomposition into recoverable task cards instead of treating checkpointing as a reason to widen it.
-
-### Actor boundaries
-
-- Actor may read target files when the editing tool requires it or when confirming exact edit context.
-- Actor must not perform new requirement exploration.
-- If code structure contradicts the Thinker plan, stop and return to Thinker with the blocking evidence.
-- Do not add comments, abstractions, dependencies, or formatting changes unless they are part of the plan.
-- Do not silently improvise; deviations require a return to Thinker.
+- **Boundaries**: May read target files only to confirm exact edit context — never do new requirement discovery or silently improvise. Any structural contradiction returns to Thinker with evidence.
+- **Checkpointing**: Update `completed_steps` per meaningful chunk. For long cards (5+ todos or ~300+ lines), persist progress and run the cheapest syntax/type gate every 3–4 todos. Under SDD, an `XL` task card is invalid — return it for decomposition rather than widening it.
 
 ### TDD execution branch
 
-Use test-driven execution when the Thinker plan requires new or strengthened automated tests, when the hard-bug branch produced a regression proof, or when the user explicitly requests test-first work. Read `references/branches.md` § "TDD execution branch" and follow it: the Thinker names the test seam (highest stable public boundary; ask only when competing seams materially change scope, architecture, or cost), work advances one vertical red-green behavior slice at a time, expected values come from an independent source of truth, unplanned structural needs return to Thinker, and red/green command evidence is recorded for the Verifier.
+Trigger: plan requires new/strengthened automated tests, hard-bug regression proof, or explicit test-first work. Follow `references/branches.md` § "TDD execution branch" (Thinker-chosen highest stable public seam, vertical red-green slices, independent expected values, recorded RED/GREEN command evidence).
 
 ### Required Actor output
 
-For every L1 cycle, read and fill `references/templates/actor-output.md`. That template is the canonical Actor output schema; mark diagnostic-probe and TDD sections as not applicable when unused.
+For L1, fill `references/templates/actor-output.md` (mark unused diagnostic-probe/TDD sections `Not applicable`).
 
 ---
 
@@ -232,27 +191,19 @@ Machine gates prove that configured checks ran; they do not prove that the right
 
 Do not merge the axes into one score: a change can satisfy standards while implementing the wrong thing, or satisfy the spec while violating project rules. When independent reviewer agents are available and their cold-start cost is justified, the axes may run in parallel; otherwise the Verifier performs two explicit passes. This review supplements, never replaces, tests, type/lint checks, compatibility review, security review, and configuration/IaC validation.
 
-**OCR Integration for the Standards Axis (optional)**:
-
-When the `ocr` CLI is on PATH, the Standards axis uses the `open-code-review-delegate` skill (or `ocr delegate` directly). Delegation mode calls no LLM: `ocr delegate preview --format json` lists the reviewable files (staged, unstaged, and untracked by default; use `--from`/`--to` for a range), and `ocr delegate rule --format json <paths>` resolves their rule groups. Review every listed file against its rule group and end each as reviewed or skipped with a reason. Do not use the `open-code-review` skill's LLM review path during a TAV review. Probe `ocr --version` and `ocr delegate --help`; if either is unavailable, run the manual Standards pass unchanged and never install OCR during a review. Delegation never replaces the Spec axis, machine gates, or security review.
-
-Read `references/implementation-guide.md` § "Two-axis review mechanics" for the full mechanics.
+**OCR Integration for the Standards Axis (optional)**: When `ocr` is on PATH (`ocr --version` and `ocr delegate --help` succeed), use `open-code-review-delegate` (`ocr delegate preview/rule --format json`) to scope files and rules while keeping judgment, Spec axis, machine gates, and security review in the Verifier; never use `open-code-review`'s LLM path or install OCR during a review. Full mechanics: `references/implementation-guide.md` § "Two-axis review mechanics".
 
 ### Security-sensitive branch
 
-If the change touches authentication, authorization, user input, database queries, file system paths, external APIs, cryptography, payments, or secrets:
-
-- Run an additional security review pass.
-- Check for hardcoded secrets, injection, path traversal, unsafe error disclosure, missing validation, and authorization bypass.
-- Block completion on critical issues.
+When touching auth, authorization, user input, DB queries, file paths, external APIs, crypto, payments, or secrets, run a security review pass checking hardcoded secrets, injection, path traversal, unsafe error disclosure, missing validation, and auth bypass; block completion on critical issues.
 
 ### Verifier independence escalation
 
-When the change touches a security-sensitive surface, or the same task has accumulated two or more rework iterations, run the Verifier as an independent reviewer agent when the platform provides one. A first rework iteration should trigger an explicit side-effect review and consider independent verification; the second consecutive failure requires it. The second failure escalates verification independence, not just the report — the agent that wrote a fix twice is the least likely to see what is still wrong with it.
+Use an independent reviewer agent when available for security-sensitive surfaces or ≥2 rework iterations (first rework triggers explicit side-effect review; second consecutive failure requires independent verification).
 
 ### Required Verifier output
 
-For every L1 cycle, read and fill `references/templates/verifier-output.md`. That template is the canonical Verifier output schema; it requires separate Standards and Spec axes even when both pass.
+For L1, fill `references/templates/verifier-output.md` verbatim with separate Standards and Spec axes even when both pass.
 
 ---
 
@@ -262,48 +213,33 @@ Only complete after verification gates pass or are explicitly documented as unav
 
 ### Knowledge consolidation
 
-Before writing the final report, evaluate whether this cycle produced durable engineering knowledge. Capture at most 1-3 concise memory or instruction rules per cycle; most tasks produce none — zero captures is the default outcome, not a failure. L0 tasks skip templated phase outputs but not the capture signals — a single-file patch can still hit a dependency gotcha or a user correction.
+Before the final report, evaluate durable knowledge (at most 1–3 concise memory/instruction rules; zero captures is the normal default; applies to L0 too). These signals govern memory/instruction rules only — **decision-note necessity is owned solely by `write-notes-like-deepseek`'s ordered red line** (durable contracts/policies are still recorded even when cheap to reverse and no capture signal fires; obvious local/mechanical fixes are exempt; L2 does not force a note per mechanical child task).
 
-These capture signals govern memory and instruction captures only. Decision-note necessity is owned by `write-notes-like-deepseek`'s ordered red line, not by this signal list or the TAV tier. Apply that skill's decision order without redefining it here; contract decisions remain recorded even when cheap to reverse and no capture signal fires. L2 does not require a new note for every mechanical child task.
+- **Capture signals (≥1 must hold)**: non-obvious recurring root cause; undocumented project command/environment requirement; dependency/version/platform gotcha that caused rework; lesson behind an `[ESCALATION-REPORT]`; user mid-task correction expressing a durable preference/constraint; or a recalled memory entry proved stale/wrong (update or delete it).
+- **Never capture**: facts already in code, `CLAUDE.md`/`AGENTS.md`, git history, or README; code-derivable facts; or session-only context.
 
-Capture only when at least one signal holds:
+**Write targets** (1–3 are memory-resolution priority order; 4–5 are type-specific destinations):
+1. **Existing governance or declared project memory surface** (`docs/progress/MASTER.md` "Governance Status" in SDD, else project-declared surface).
+2. **Platform native project memory** (default when no project surface takes precedence).
+3. **Repo-local fallback (`docs/memory/`)** — only if already declared or explicitly chosen by the user (`MEMORY.md` index + one file per entry; commit with repo).
+4. **Domain surfaces (`CONTEXT.md` glossary; decision notes)** — confirmed terms go through `domain-modeling` when available. `write-notes-like-deepseek` alone owns note necessity, location, format, verification, and archival: consume Thinker's `Decision Candidates`; record only genuinely considered alternatives (zero/`无`, one, or several — never invent options for a quota); move an implemented `proposed` note to `implemented` in the same change. If `write-notes-like-deepseek` is unavailable, list the decision as a final-report candidate instead of hand-writing a note. Standalone or orchestrator-direct cycles write in Phase 4; lanes/delegated workers return structured candidates (`new_decision_candidates`, `existing_notes_to_sync`, `proposed_notes_to_transition`) for coordinator integration.
+5. **Existing instruction surface (`CLAUDE.md`, `AGENTS.md`, or existing platform rule file)** — high-bar exception for rules needed unconditionally in every session (≤1 line, linking to memory for detail).
 
-- The root cause was non-obvious (the surface symptom pointed elsewhere) and the pattern will recur.
-- A project-specific command, script, or environment requirement was discovered that is recorded nowhere in the repo.
-- A dependency, version, or platform gotcha cost a rework iteration.
-- The same gate failed twice before the real fix was found — the lesson behind an `[ESCALATION-REPORT]`.
-- The user corrected the approach mid-task, expressing a durable preference or constraint.
-- A recalled memory entry proved stale or wrong during this cycle — updating or deleting it is a capture action and follows the same reporting rule.
-
-Never capture:
-
-- Anything the repo already records (code structure, existing `CLAUDE.md`/`AGENTS.md` rules, git history, README).
-- Facts derivable by reading the code.
-- Session-only context (this cycle's todo list, temporary decisions).
-
-Write target — resolve the memory surface before choosing a file. Items 1-3 are the memory-resolution priority order; domain and instruction surfaces in items 4-5 are type-specific destinations and do not compete in that order:
-
-1. **Existing governance or declared project memory surface** — in a spec-driven project, `docs/progress/MASTER.md` "Governance Status" wins; otherwise use the project's already declared memory surface. Do not create a competing source.
-2. **The platform's native project memory** — the default when no existing project declaration takes precedence and native memory is available.
-3. **A repo-local fallback** (`docs/memory/`) — only when the project already declares it or the user explicitly selects it. When selected, use one entry per file plus a `MEMORY.md` index line; commit it with the repository.
-4. **Domain surfaces** (`CONTEXT.md` glossary; decision notes) — confirmed canonical terms go to the glossary through the `domain-modeling` skill when available. `write-notes-like-deepseek` alone owns note necessity, location, format, verification gate, and archival; apply its ordered red line even when no capture signal fires. When it is unavailable, list the decision as a final-report candidate instead of hand-writing a note. Do not duplicate terms or decisions into general memory. Consume the Thinker's `Decision Candidates` field when present; record only alternatives genuinely considered, with no minimum count, and explicitly state `无` when there are none. The note is written in Phase 4 when the cycle runs standalone or the orchestrator executes it directly; a lane or delegated cycle returns candidates and the orchestrator writes them at batch integration. The Thinker stays read-only, and a change that implements an existing proposed note moves it to implemented in the same change.
-5. **An existing instruction surface** (`CLAUDE.md`, `AGENTS.md`, or an existing platform rule file) — high-bar exception, only for a rule that must be unconditionally present in every session. Add at most one line; link to the resolved memory surface for detail.
-
-If the knowledge fits none of these, list the candidate in the final report. Do not create ad-hoc files outside the resolved memory surface; decision notes written through the `write-notes-like-deepseek` skill are the sanctioned exception. Directory layout and operational mechanics (entry format, dedupe, append discipline) are in `references/implementation-guide.md` § "Knowledge Consolidation".
+Unmatched candidates go into the final report; never create ad-hoc files outside resolved surfaces. Mechanics (entry format, dedupe, layout): `references/implementation-guide.md` § "Knowledge Consolidation".
 
 ### Note maintenance and verification
 
-Before completing, check existing implemented notes (using the decision-record evidence gathered in Phase 1) for facts this cycle changed. If the diff renames or moves a symbol, file, module, changes a documented default, command, or configuration key, update every affected implemented note in place — never create a second note for the same decision — and include those edits in the same diff. This maintenance applies to every tier, including L0, and is not a new capture or subject to the capture signals above.
+At every tier (including L0), check Phase 1's decision-record evidence and update any existing `implemented` note in place when symbols, paths, defaults, commands, or config keys changed — never create a second note for the same decision.
 
-After writing or editing any note, run the `write-notes-like-deepseek` verification gate: `npm run verify-notes` when the host configures it; otherwise run the skill's three scripts from the host project root with `npx tsx <write-notes-skill-dir>/scripts/verify-agent-note-tree.ts`, `npx tsx <write-notes-skill-dir>/scripts/verify-agent-note-format.ts`, and `npx tsx <write-notes-skill-dir>/scripts/verify-archived-agent-notes.ts`. Record the result; a failing gate blocks completion. If the gate cannot run because Node/tsx is unavailable, record the attempted command as an unexecuted check, downgrade the candidate to a final-report TODO, keep the written note in place and report it as unverified (never delete it or call it passed), and run the manual checklist in the `write-notes-like-deepseek` skill's quality-gate reference; a gate that actually reports errors still blocks. A host that has declared `decision-note gate: N/A (ADR host)` in its project instruction surface (`AGENTS.md` or `CLAUDE.md`) uses that manual checklist instead of this gate; in an SDD project, also mirror the declaration in MASTER.md Governance Status.
+After writing or editing any note, run `npm run verify-notes` (when configured) or the three `write-notes-like-deepseek` verification scripts (`verify-agent-note-tree.ts`, `verify-agent-note-format.ts`, `verify-archived-agent-notes.ts`) from the host project root via `npx tsx`. A failing gate blocks completion. If Node/tsx is unavailable, record the attempted command as unexecuted, keep the written note on disk marked **unverified** (never delete it or claim pass), downgrade to a final-report TODO, and run `write-notes-like-deepseek`'s manual `quality-gate` checklist; actual gate errors still block. Hosts declaring `decision-note gate: N/A (ADR host)` in `AGENTS.md`/`CLAUDE.md` (mirrored to MASTER.md Governance Status under SDD) use the manual checklist instead.
 
 ### Post-consolidation verification
 
-When Phase 4 writes or updates a memory, instruction, glossary, or decision-note surface, rerun `git diff` and `git status --porcelain` after that write, inspect the newly changed hunk or file, and run the narrowest available documentation/static validation — including the note gate above when a note changed. Recheck the added material for secrets and sensitive evidence. The Phase 3 verdict covers the implementation diff; do not claim it automatically verifies documentation written afterwards.
+After Phase 4 writes to any memory, instruction, glossary, or decision-note surface, rerun `git diff` and `git status --porcelain`, inspect added lines for secrets/sensitive data, and run the narrowest applicable static/note gate. Phase 3 does not verify post-Phase-3 doc edits.
 
 ### Final report
 
-Use this final format when files were modified. Render all headings in the user's working language; the Chinese headings below are the reference layout.
+Render headings in the user's working language (Chinese reference layout below). Append `## 知识沉淀` only when a surface was written; fold any WNLD semantic self-check result into `知识沉淀` (or `剩余风险` if gaps remain) instead of emitting a second report.
 
 ```markdown
 ## 变更摘要
@@ -323,22 +259,14 @@ Use this final format when files were modified. Render all headings in the user'
 
 ## 后续建议
 - Practical next steps.
-```
 
-When knowledge consolidation wrote to a memory, instruction, or decision-note surface, append this section to the report. Omit it entirely when nothing was captured, keeping the report identical to the global standard format:
-
-```markdown
-## 知识沉淀
+## 知识沉淀  <!-- omit when nothing was captured -->
 - `surface or file` - rule or decision captured, one line per item.
 ```
 
-When a note was written or edited through `write-notes-like-deepseek`, fold that skill's semantic self-check result into the `知识沉淀` section, or into `剩余风险` when a gap remains. Do not append a separate note report.
-
-Report only measurable facts. File and line counts come from `git diff --stat` plus the untracked (`??`) files in `git status --porcelain`; never estimate token usage or wall-clock duration.
-
-In a spec-driven project (see `references/spec-driven-interop.md`), completion additionally requires a handoff. In orchestrator-direct execution, the orchestrator records authorized project-level progress and execution events; in a lane or delegated assignment, return the write-back payload and do not mark the project task complete yourself. Knowledge consolidation, when it fires, is returned as a candidate and routes through the governance surfaces resolved in MASTER.md.
-
-Archive or remove `.tav/state.json` only after completion, only if it belongs to the completed workflow, and only with explicit cleanup authorization. Otherwise preserve it with `current_phase: complete` and `cleanup_status: awaiting_authorization`. Do not delete VCS metadata under any circumstance.
+- **Measurable facts only**: counts come from `git diff --stat` plus untracked (`??`) files in `git status --porcelain`; never estimate tokens or wall-clock duration.
+- **Handoffs**: Inside SDD (`references/spec-driven-interop.md`), delegated workers return the write-back payload + governance/note candidates without marking project tasks complete. Between independent conversations, include run/task/batch IDs, coordinator/owner IDs, workspace/branch, owned and changed/untracked paths, commands/results, commit state, remaining work/blocker, and next action/owner (a snapshot, not a second task ledger).
+- **State cleanup**: Archive or remove `.tav/state.json` only after completion, only for the completed workflow, and only with explicit cleanup authorization; otherwise leave `current_phase: complete` and `cleanup_status: awaiting_authorization`. Never delete VCS metadata.
 
 ---
 
@@ -403,7 +331,7 @@ Read these on demand, not upfront:
 - `references/change-classification.md` - L0/L1/L2 tiers and the L2 escalation signals; kept in sync with spec-driven-develop and write-notes-like-deepseek.
 - `references/escalation.md` - failure-counting rules and the `[ESCALATION-REPORT]` format; read when a failure first repeats.
 - `references/templates/state.json` - read before creating `.tav/state.json` for the first time.
-- `references/templates/thinker-output.md`, `actor-output.md`, `verifier-output.md` - canonical L1 phase-output schemas; read the matching template before producing each phase output.
+- `references/templates/thinker-output.md`, `references/templates/actor-output.md`, `references/templates/verifier-output.md` - canonical L1 phase-output schemas; read the matching template before producing each phase output.
 - `references/implementation-guide.md` - operational details: state lifecycle, native task tracking, metrics rules, knowledge consolidation mechanics, safety notes.
 - `references/verification-commands.md` - evidence-to-command selection for application stacks and configuration/IaC.
 - `examples/bug-fix.md` - two-iteration loop where Verifier catches an incomplete fix.

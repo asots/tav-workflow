@@ -8,7 +8,7 @@ Demonstrates a complete single-iteration TAV run including `.tav/state.json` evo
 
 ## Phase 0: Continuity Check
 
-- `.tav/state.json` not found - fresh start.
+- `.tav/state.json` not found - fresh start; current session is the sole task owner.
 - Task spans multiple files and touches an auth surface: tier L1, and the state file is worth creating because a security review iteration is likely.
 
 ## Phase 1: Thinker - Analysis
@@ -63,10 +63,19 @@ Phase 1 -> Analyzing
 
 ```json
 {
-  "version": "3.23.0",
+  "version": "3.24.0",
   "task_id": "tav-20260706-083000",
   "user_request": "Add rate limiting to the user login API to prevent brute force attacks",
   "task_tier": "L1",
+  "coordination": {
+    "owner_session_id": "rate-limit-session-1",
+    "coordinator_session_id": "rate-limit-session-1",
+    "workspace_path": "<current repository checkout>",
+    "branch": null,
+    "owned_write_paths": ["package.json", "src/middleware/rateLimiter.ts", "src/api/auth.ts", "tests/api/auth.test.ts"],
+    "last_handoff": null,
+    "next_action": "Implement the approved rate-limit task"
+  },
   "current_phase": "actor",
   "current_risk_level": "high",
   "last_update": "2026-07-06T08:35:00Z",

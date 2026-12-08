@@ -30,6 +30,7 @@ Otherwise rely on the platform's native task tracker. L0 tasks never create stat
 2. Copy the schema exactly - snake_case field names, lowercase phase enums (`thinker|actor|verifier|complete|blocked`).
 3. Fill `task_id` as `tav-YYYYMMDD-HHMMSS`, set `start_time` and `last_update` to the current UTC time.
 4. In a Spec-Driven project, copy the immutable workflow run ID, task-card/Issue ID, delivery-batch ID, and rollback boundary into `origin`. For standalone TAV work, leave every `origin` field null.
+5. Fill `coordination.owner_session_id` from the current named owner assignment; use the supplied coordinator session ID for delegated work, or the current session for standalone work. Record the resolved existing workspace, branch, and owned write paths. These are local handoff metadata, not additions to the `spec-tav/v1` task-card contract.
 
 ### Updates
 
@@ -38,6 +39,7 @@ Otherwise rely on the platform's native task tracker. L0 tasks never create stat
 - Track repeated failures in `failure_counts.by_blocker` and `failure_counts.by_command`; the blocker key, consecutiveness, and re-plan reset rules are defined in `references/escalation.md` — two consecutive failures of the same key triggers `[ESCALATION-REPORT]`.
 - Each map value uses the same compact entry shape: `{ "count": 2, "last_failed_at": "2026-07-28T08:00:00Z", "key_established": "iteration-1" }`. For example, `by_command["pnpm typecheck:TS2532"]` stores a gate-command failure, while `by_blocker["todo-2:missing-null-guard"]` stores a plan/structural failure. A successful comparable check removes or resets that key; a Thinker re-plan removes entries for superseded todos. Never prefix a `by_command` key with a todo ID.
 - `phase_outputs` holds compact, recoverable state: the approved plan or next action, evidence pointers, and the verification plan/results needed to resume without chat history. Never duplicate the whole Thinker/Actor/Verifier report or full logs into state; they drift and waste space. Redact secrets, credentials, authorization data, private user data, and sensitive payloads before persisting any evidence pointer or result summary.
+- Update `coordination.last_handoff` and `coordination.next_action` only at meaningful checkpoint, completion, blocker, or explicit session-transfer boundaries. A session ID is assignment evidence, never a lock or proof that a previous process stopped.
 
 ### Staleness and cleanup
 
@@ -50,6 +52,32 @@ Otherwise rely on the platform's native task tracker. L0 tasks never create stat
 ### Concurrent tasks
 
 `.tav/state.json` tracks a single task. If two L1 tasks run concurrently in the same project, give each its own state file named `.tav/state-<task_id>.json` and resume from the matching file in Phase 0. Never let two cycles write the same state file — the `failure_counts` and `current_phase` of one task must not leak into another.
+
+Each task state has one named active writer. A different session may take over only after an explicit handoff or user reassignment, and verifies the supplied workspace's real `git status --porcelain`, diff, and untracked paths before editing. Distinct tasks with overlapping file ownership require separate, explicitly authorized worktrees; if not available, serialize the overlap under one owner. State-file separation alone does not isolate code edits.
+
+#### Optional PreToolUse Write Guardrail (Opt-In)
+
+When you want mechanical enforcement of `coordination.owned_write_paths` for file-editing tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`), configure the repository's `scripts/check-owned-paths-hook.py` as an opt-in `PreToolUse` hook in your project's `.claude/settings.local.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python /path/to/tav-workflow/scripts/check-owned-paths-hook.py"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Behavior: passes through when no active `.tav/state*.json` declares `owned_write_paths`; allows edits to the task's own state file and owned paths/globs; exits `2` on unowned edits, outside-repo targets, or ambiguous multi-state setups (set `TAV_SESSION_ID` or `TAV_OWNED_PATHS_STATE` to select one state, or `TAV_OWNED_PATHS_MODE=warn` for advisory warnings). This guardrail covers file-editing tools only — it does not inspect arbitrary shell commands and never replaces explicit coordinator ownership assignment.
 
 ## Metrics Rules
 

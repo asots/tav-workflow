@@ -1,6 +1,12 @@
 **[Verifier - Review]**
 Phase 3 -> Reviewing
 
+### Session Assignment
+- Run/task/batch IDs: `<run-id>` / `<task-id>` / `<batch-id-or-none>`
+- Coordinator / owner session: `<session-id>` / `<session-id>`
+- Workspace / branch: `<resolved-workspace-path>` / `<branch-or-none>`
+- Owned write paths: `<paths>`
+
 ### Diff Reviewed
 
 - `git diff` and `git status --porcelain` (or VCS equivalents) inspected first: summary of actual changes observed, including untracked files.
@@ -56,7 +62,8 @@ Phase 3 -> Reviewing
 
 ### Consolidation Candidates
 
-- Candidate rule + supporting evidence, or `None`. (Evaluated in Phase 4 against the capture signals in `SKILL.md`.)
+- Memory / instruction rule candidate + supporting evidence, or `None`. (Evaluated in Phase 4 against the capture signals in `SKILL.md`.)
+- Decision-note / fact-sync handoff: `new_decision_candidates`, `existing_notes_to_sync`, or `proposed_notes_to_transition` (non-owner / SDD workers return these to the note owner/coordinator instead of editing `.agents/notes/`), or `None`.
 
 ### Risk and Independence
 
@@ -72,3 +79,10 @@ Phase 3 -> Reviewing
 - Files modified: N (from `git diff --stat`); files created: M (untracked `??` entries in `git status --porcelain`)
 - Lines changed: +X -Y (from `git diff --stat`, plus the full line count of each created file)
 - Scope: brief description
+
+### Session Handoff
+- Changed and untracked paths: `<paths-or-none>`
+- Verification commands/results: `<commands and results>`
+- Status: ready for batch integration / complete (standalone) / blocked
+- Remaining work/blocker: `<items-or-none>`
+- Next action/owner: `<action>` / `<session-id-or-coordinator>`

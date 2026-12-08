@@ -6,6 +6,12 @@ Phase 1 -> Analyzing
 - Risk level: low / medium / high / critical
 - Escalation: use `spec-driven-develop` first? yes / no
 
+### Session Assignment
+- Coordinator / task owner: `<session-id>` / `<session-id>`; standalone single-session task may use the same ID for both
+- Workspace / branch: `<resolved-workspace-path>` / `<branch-or-none>`
+- Owned write paths and protected/shared paths: `<owned>` / `<read-only or coordinator-owned>`
+- Handoff recipient at completion/blocker: `<session-id-or-user>`
+
 ### Evidence Gathered
 - `path/to/file:line-range` - finding
 - Search or command evidence - finding
@@ -15,11 +21,12 @@ Phase 1 -> Analyzing
 - Root cause or implementation approach in 2-3 concise sentences.
 
 ### Decision Candidates
-<!-- Optional. Fill when this cycle may produce a decision note; otherwise write Not applicable. -->
+<!-- Optional. Fill when this cycle may produce a decision note or change facts in an existing note; otherwise write Not applicable. -->
 - Candidate: the decision in one line.
   - Class: feature / bug-fix / simplification / architecture / process / testing
-  - Alternatives: each real option — strongest case — why it was rejected.
+  - Alternatives: each real option — strongest case — why it was rejected (or `无` when no real alternative was considered).
   - Evidence: `path:line-range` or command output.
+- Existing notes to sync / proposed notes implemented: `<note_path>` — changed facts or lifecycle transition, or `None`.
 
 ### Hard-Bug Evidence
 <!-- Use when the hard-bug branch applies; otherwise write Not applicable. -->

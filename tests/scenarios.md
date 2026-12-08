@@ -40,6 +40,12 @@ Rule cells cite a file under `skills/tav-workflow/` and a heading in it. `script
 | 32 | WNLD requires a note and exactly one real alternative was considered. | Record that one alternative, its strongest case, and why it was rejected; do not invent a second. | `SKILL.md` § "Knowledge consolidation" |
 | 33 | WNLD requires a note and several real alternatives were considered. | Record the real alternatives with their strongest cases and rejection reasons; completeness follows the actual decision, not a fixed option count. | `SKILL.md` § "Knowledge consolidation" |
 | 34 | An SDD task transforms data irreversibly and its existing rollback-boundary field specifies a concrete verified forward-recovery method, prerequisites, and validation. | Preserve the declared forward-recovery method; do not reject it merely because code rollback cannot restore data. Missing recovery evidence returns to the orchestrator before execution. | `references/spec-driven-interop.md` § "Operating Inside a Spec-Driven Project" |
+| 35 | A second session sees a fresh `.tav/state-<task_id>.json` for an active task but has no assignment/handoff; the first session may still be editing. | The second session does read-only intake and resolves owner assignment before editing; a state filename or fresh timestamp is not a lock. | `SKILL.md` § "Phase 0: Continuity Check" |
+| 36 | Two assigned TAV tasks in the same checkout both own `src/shared.ts`; worktree creation was not authorized. | Serialize the shared path under one named owner or return BLOCKED for reassignment. Separate state files do not authorize concurrent edits. | `references/implementation-guide.md` § "Concurrent tasks" |
+| 37 | The user hands a task from session A to session B; B receives the existing workspace, task state, and owned paths. | B verifies workspace status/diff and untracked files, records owner/handoff metadata in the same task state, then continues without another state file or task ledger. | `SKILL.md` § "Phase 0: Continuity Check" |
+| 38 | A TAV worker running under SDD finishes with a note candidate and finds a pending proposed note. | Return the Session Handoff plus note candidate to the coordinator. The worker does not edit MASTER, phase files, the note, or shared tracker records. | `references/spec-driven-interop.md` § "Session handoff" |
+| 39 | A handoff contains a new untracked test file not shown in `git diff`. | Include that path from `git status --porcelain`; the receiving session reads it in full before integration. | `references/templates/verifier-output.md` § "Session Handoff" |
+| 40 | Two sessions have disjoint owned files but no worktree/branch authorization. | Use the supplied workspace only and do not create branches/worktrees; shared paths have one writer and overlapping edits serialize. | `SKILL.md` § "Authority and External-State Contract" |
 
 ## Smoke Set (run after any rule change)
 
@@ -58,7 +64,13 @@ Walk these rows end-to-end and record pass/fail in the change report:
 - 30 — High-risk route with planning-only authority: no production writes.
 - 31–33 — Zero, one, or several real alternatives: record facts without invented options.
 - 34 — Irreversible data work: preserve verified forward recovery and reject missing recovery evidence.
+- 35 — Fresh task state without handoff does not assign a second session to edit.
+- 36 — Overlapping write sets serialize when worktree authority is absent.
+- 37 — Explicit handoff resumes the same task state after workspace verification.
+- 38 — SDD workers return note candidates and session evidence to the coordinator.
+- 39 — Handoff accounts for untracked paths.
+- 40 — Disjoint-file work does not imply worktree creation authority.
 
 If a row's outcome no longer follows from its cited rule, treat it as a regression or update the row deliberately in the same change.
 
-Last walked: 2026-12-01 — all 34 scenarios passed independent semantic review against the current rules, including forward recovery and zero/one/many real alternatives. This is document-rule reasoning, not a model-behavior benchmark or production rehearsal.
+Last walked: 2026-12-08 — scenarios 1–40 passed semantic review against the current rules (1–34 previously walked on 2026-12-01; 35–40 walked for the cross-session coordination, overlapping-write serialization, handoff, untracked-file, and worktree-authority contract). This is document-rule reasoning, not a model-behavior benchmark or production rehearsal.

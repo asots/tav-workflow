@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 TAV (Think-Act-Verify) is a structured workflow for scoped software changes. It separates analysis, execution, and verification so that every non-trivial edit is evidence-based, minimal, and checked before completion.
 
-**Version**: 3.23.0
+**Version**: 3.24.0
 **Status**: Stable
 
 The authoritative specification lives in [SKILL.md](skills/tav-workflow/SKILL.md). This README is an overview for humans; schemas, command tables, and output contracts are defined once in the skill file and referenced from here.
@@ -60,6 +60,7 @@ The default L2 route requires at least two of four signals: 3+ modules or a publ
 - **Planned-seam TDD**: behavior changes advance one vertical red-green slice at a time through the highest stable public seam selected during Thinker analysis.
 - **Two-axis review**: after machine gates, Verifier reports repository Standards and task Spec findings separately so correctness on one axis cannot hide failure on the other.
 - **State persistence**: `.tav/state.json` enables resuming interrupted L1 work; states older than 7 days are treated as stale. See [SKILL.md](skills/tav-workflow/SKILL.md) Phase 0 for the schema and [references/templates/state.json](skills/tav-workflow/references/templates/state.json) for the full template.
+- **Session ownership and handoff**: each task state has one named active writer, owner/workspace/owned-path metadata, and a structured handoff. A second conversation needs an explicit assignment or user-approved transfer; distinct state files do not isolate shared source files. Handoff status derives from the existing task record and TAV state.
 - **Independent authority gates**: branch/worktree, commit, push, PR, tracker writes, deployment, and local state cleanup each require explicit authorization; tier selection never grants permission.
 - **Native task tracking**: progress maps to the platform's real task tools (in Claude Code: `TaskCreate` / `TaskUpdate`).
 - **Stack-aware quality gates**: verification commands are chosen from repository evidence (lockfiles, `pyproject.toml`, `Cargo.toml`, `go.mod`, CI config). The full table is in [Verification Command Selection](skills/tav-workflow/references/verification-commands.md).
@@ -118,6 +119,7 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 - [Verification Command Selection](skills/tav-workflow/references/verification-commands.md) - stack and IaC gate selection.
 - [State Template](skills/tav-workflow/references/templates/state.json) - durable state schema.
 - [Thinker Output](skills/tav-workflow/references/templates/thinker-output.md) / [Actor Output](skills/tav-workflow/references/templates/actor-output.md) / [Verifier Output](skills/tav-workflow/references/templates/verifier-output.md) - phase output formats.
+- [Owned-Paths PreToolUse Hook](scripts/check-owned-paths-hook.py) - optional opt-in write guardrail enforcing `coordination.owned_write_paths` (tested by [test-owned-paths-hook.py](scripts/test-owned-paths-hook.py)).
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to edit this skill and run the documentation self-check.
 
 ## License
@@ -126,5 +128,5 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 
 ---
 
-**TAV Workflow v3.23.0**
+**TAV Workflow v3.24.0**
 *Think-Act-Verify: evidence-based change, minimal execution, verified completion.*

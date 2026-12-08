@@ -1,5 +1,5 @@
 {
-  "version": "3.23.0",
+  "version": "3.24.0",
   "task_id": "tav-example-task",
   "user_request": "Example user request",
   "task_tier": "L1",
@@ -11,6 +11,15 @@
   },
   "current_phase": "thinker",
   "cleanup_status": "not_requested",
+  "coordination": {
+    "owner_session_id": "session-example",
+    "coordinator_session_id": "session-example",
+    "workspace_path": "<resolved-workspace-path>",
+    "branch": null,
+    "owned_write_paths": ["src/example.ts"],
+    "last_handoff": null,
+    "next_action": "Complete the next approved task step"
+  },
   "current_risk_level": "medium",
   "start_time": "2026-07-06T08:00:00Z",
   "last_update": "2026-07-06T08:00:00Z",

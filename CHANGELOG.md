@@ -1,5 +1,14 @@
 # TAV Workflow Changelog
 
+## Version 3.24.0 (2026-12-08)
+
+### Cross-session task ownership and handoff
+
+- **Added**: L1 task state records one owner/coordinator session, workspace, branch, owned write paths, last handoff, and next action. Ownership transfer requires an explicit handoff or user reassignment; task-state isolation is not source-file isolation.
+- **Added**: Actor/Thinker/Verifier outputs carry structured assignment and handoff context, including untracked changed paths, verification results, commit status, remaining work, and next owner.
+- **Changed**: SDD/TAV interop keeps `spec-tav/v1` unchanged while mirroring the independent-session single-writer and worktree authorization contract.
+- **Changed**: Compatibility floors are `spec-driven-develop >=1.33.0` and `write-notes-like-deepseek >=1.3.0`.
+
 ## Version 3.23.0 (2026-12-01)
 
 ### Bounded high-risk orchestration and decision-note routing
