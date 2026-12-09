@@ -1,5 +1,15 @@
 # TAV Workflow Changelog
 
+## Version 3.25.1 (2026-12-09)
+
+### Strict YAML frontmatter gate, bounded L2 override, and L0 write-ownership check
+
+- **Fixed**: `skills/tav-workflow/SKILL.md` frontmatter `description` uses a YAML folded block scalar (`>-`) so unquoted `Chinese cues:` no longer fails strict YAML 1.2 parsers (such as `skills@1.7.1`).
+- **Added**: `scripts/verify.ps1` check `1b` validates `SKILL.md` YAML frontmatter syntax (zero-dep plain-scalar guard plus `yaml.safe_load` when PyYAML is available), and `.github/workflows/verify.yml` adds an isolated `skills@1.7.1` install job.
+- **Changed**: `Single active writer` now applies to all tiers including L0: before L0 edits, TAV runs a read-only overlap check against active `.tav/state*.json` files (`coordination.owned_write_paths`) without creating or modifying state files (`SKILL.md`, `references/implementation-guide.md`).
+- **Changed**: `SKILL.md`, `references/implementation-guide.md`, and `references/change-classification.md` (Q4) align on the bounded user override for L2 requests (default stop and route to `spec-driven-develop`; explicit user override runs full L1 with recorded risk and never collapses separately verifiable High-Risk Orchestration Exception stages).
+- **Added**: Regression scenarios 41 and 42 in `tests/scenarios.md` (and Smoke Set) cover the Q4 bounded L2 override and L0 active-state ownership overlap.
+
 ## Version 3.25.0 (2026-12-09)
 
 ### Paired-skill version probe and review materiality

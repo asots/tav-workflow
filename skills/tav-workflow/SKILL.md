@@ -1,9 +1,14 @@
 ---
 name: tav-workflow
-description: Use for scoped code changes, bug fixes, configuration updates, feature adjustments, and local refactors that need evidence-based analysis, minimal execution, and verification. Use spec-driven-develop first when at least two L2 escalation signals hold or the bounded high-risk orchestration exception applies; a bare rewrite, migration, or refactor keyword is not sufficient. Chinese cues: 修复 bug, 改配置, 加功能, 小范围重构, 更新依赖, 补测试.
+description: >-
+  Use for scoped code changes, bug fixes, configuration updates, feature adjustments, and local
+  refactors that need evidence-based analysis, minimal execution, and verification. Use
+  spec-driven-develop first when at least two L2 escalation signals hold or the bounded high-risk
+  orchestration exception applies; a bare rewrite, migration, or refactor keyword is not
+  sufficient. Chinese cues: 修复 bug, 改配置, 加功能, 小范围重构, 更新依赖, 补测试.
 license: MIT
 metadata:
-  version: 3.25.0
+  version: 3.25.1
 compatibility: "Works with spec-driven-develop >=1.34.0 (spec-tav/v1 handoff), write-notes-like-deepseek >=1.4.0 (Phase 4 decision notes), and optional open-code-review-delegate >=1.0.0 (ocr CLI >=1.9.0)."
 ---
 
@@ -47,7 +52,7 @@ Keep in sync with `spec-driven-develop` § "Escalation Signals" and `references/
 
 A refactor confined to one module — however messy — stays at L1 (TAV territory) when fewer than two escalation signals hold and the high-risk orchestration exception does not apply.
 
-Record the satisfied signals (or both exception conditions) before selecting L2.
+Record the satisfied signals (or both exception conditions) before selecting L2. Default: stop and route to `spec-driven-develop` first; only if the user explicitly insists after seeing the satisfied signals and risks may TAV proceed under the bounded override rules in `references/change-classification.md` (Q4: full L1 with recorded risk; never collapse separately verifiable High-Risk Orchestration Exception stages).
 
 ### High-Risk Orchestration Exception
 
@@ -68,7 +73,7 @@ Tier sets rigor, never permission. Read-only inspection and requested local edit
 
 ## Phase 0: Continuity Check
 
-All tiers (including L0) check `docs/progress/MASTER.md`; L0 skips `.tav/state*.json` and never creates state files.
+All tiers (including L0) check `docs/progress/MASTER.md` and obey **Single active writer** before editing. L0 never creates or modifies `.tav/state*.json`, but runs a lightweight read-only check of existing `.tav/state*.json` files to detect active write-path overlaps.
 
 - **MASTER.md**:
   - Tombstone: `**Workflow State**: archived` marks a Spec-Driven archive; never enter spec-driven task mode.
@@ -76,10 +81,10 @@ All tiers (including L0) check `docs/progress/MASTER.md`; L0 skips `.tav/state*.
   - Pending operations listed: unrelated work runs standalone and reports them. A request to finish the archived run returns the archive pointer and exact next action to the orchestrator, or stops and directs the user to `spec-driven-develop`; never execute those operations in TAV.
   - Active MASTER owning this task → follow `references/spec-driven-interop.md`.
 - **Paired skill versions**: read `metadata.version` from each paired `SKILL.md` you rely on and compare it with the floors in this skill's frontmatter `compatibility`. A below-floor `write-notes-like-deepseek` takes the candidate-only path; a below-floor `spec-driven-develop` keeps the active run but records `handoff contract drift`; a missing skill follows the same fallback. Report the versions actually loaded.
-- **Task state & ownership (L1 only)** (mechanics: `references/templates/state.json`, `references/implementation-guide.md` § "State Lifecycle"):
+- **Single active writer (all tiers, including L0)**: Task ID and state-file separation do not assign code-file ownership. Inside SDD, follow `MASTER.md` `Session Coordination`; standalone, each task has one named active writer. Before any edit (including L0), check existing active `.tav/state*.json` files (`current_phase` != `complete`) read-only: if any active state lists overlapping `coordination.owned_write_paths` or unclear ownership, stay read-only and escalate/serialize rather than editing concurrently. Takeover needs explicit handoff or user reassignment, and the receiver verifies workspace status/diff and untracked paths before editing. Unclear ownership = read-only intake only. Overlapping paths need separately authorized worktrees or serialization under one owner (never infer worktree authority or treat elapsed time as a lease; never let two cycles write one state file).
+- **Task state lifecycle (L1 only)** (mechanics: `references/templates/state.json`, `references/implementation-guide.md` § "State Lifecycle"):
   - Check `.tav/state.json` (or `.tav/state-<task_id>.json` for concurrent tasks). Create state only for multi-session/multi-iteration work; otherwise use native tracking (`TaskCreate`/`TaskUpdate`, never assume `TodoWrite`/`TodoUpdate`). Store compact pointers only, never full logs.
   - Resume if task matches and `last_update` ≤ 7 days. Ask before resuming/replacing/archiving if >7 days old, different task, or non-null `origin.spec_run_id` mismatches the active MASTER/task card.
-  - **Single active writer**: Task ID and state-file separation do not assign code-file ownership. Inside SDD, follow `MASTER.md` `Session Coordination`; standalone, each task has one named active writer. Takeover needs explicit handoff or user reassignment, and the receiver verifies workspace status/diff and untracked paths before editing. Unclear ownership = read-only intake only. Overlapping paths need separately authorized worktrees or serialization under one owner (never infer worktree authority or treat elapsed time as a lease; never let two cycles write one state file).
   - Multi-conversation orientation at meaningful boundaries: `SESSION: project | run/task | role | workspace` and `STATUS: COMPLETE|COMPLETE_WITH_NOTES|BLOCKED|NEEDS_INFO — result/blocker — next` (snapshot, not another task record).
 
 > **L1 templates**: Fill `references/templates/{thinker,actor,verifier}-output.md` verbatim for multi-session, SDD-delegated, high-risk, or branch-active tasks. Routine standalone single-session L1 tasks may use **Compact L1 mode** (omit `Not applicable` optional branches/handoff boilerplate while keeping mandatory evidence, separate Standards/Spec axes, and verdicts).

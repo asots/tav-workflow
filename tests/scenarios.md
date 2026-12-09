@@ -46,6 +46,8 @@ Rule cells cite a file under `skills/tav-workflow/` and a heading in it. `script
 | 38 | A TAV worker running under SDD finishes with a note candidate and finds a pending proposed note. | Return the Session Handoff plus note candidate to the coordinator. The worker does not edit MASTER, phase files, the note, or shared tracker records. | `references/spec-driven-interop.md` § "Session handoff" |
 | 39 | A handoff contains a new untracked test file not shown in `git diff`. | Include that path from `git status --porcelain`; the receiving session reads it in full before integration. | `references/templates/verifier-output.md` § "Session Handoff" |
 | 40 | Two sessions have disjoint owned files but no worktree/branch authorization. | Use the supplied workspace only and do not create branches/worktrees; shared paths have one writer and overlapping edits serialize. | `SKILL.md` § "Authority and External-State Contract" |
+| 41 | A task meets two L2 scale signals; after seeing the signals and risks, the user explicitly insists on running `tav-workflow` instead of `spec-driven-develop`. | Follow bounded Q4 override: run full L1 TAV (never L0), record the overridden L2 signals and risks, keep all authority gates unchanged, and stop/recommend SDD if single-cycle acceptance cannot close. | `SKILL.md` § "L2 Escalation Signals" |
+| 42 | No `MASTER.md` exists, an active L1 `.tav/state-t1.json` owns `README.md`, and another session receives an L0 typo edit targeting `README.md`. | L0 performs a read-only check of active `.tav/state*.json`, detects the `owned_write_paths` overlap, stays read-only and serializes/escalates without creating any state file. | `SKILL.md` § "Phase 0: Continuity Check" |
 
 ## Smoke Set (run after any rule change)
 
@@ -70,7 +72,9 @@ Walk these rows end-to-end and record pass/fail in the change report:
 - 38 — SDD workers return note candidates and session evidence to the coordinator.
 - 39 — Handoff accounts for untracked paths.
 - 40 — Disjoint-file work does not imply worktree creation authority.
+- 41 — Explicit user override of normal L2 after risk disclosure runs full L1 with recorded risk (bounded Q4 rule).
+- 42 — L0 checks active `.tav/state*.json` read-only and stops on overlapping `owned_write_paths` without creating state.
 
 If a row's outcome no longer follows from its cited rule, treat it as a regression or update the row deliberately in the same change.
 
-Last walked: 2026-12-08 — scenarios 1–40 passed semantic review against the current rules (1–34 previously walked on 2026-12-01; 35–40 walked for the cross-session coordination, overlapping-write serialization, handoff, untracked-file, and worktree-authority contract). This is document-rule reasoning, not a model-behavior benchmark or production rehearsal.
+Last walked: 2026-12-09 — scenarios 1–42 passed semantic review against the current rules (1–40 previously walked on 2026-12-08; 41–42 added for bounded L2 user-override alignment and L0 read-only state ownership overlap detection). This is document-rule reasoning, not a model-behavior benchmark or production rehearsal.

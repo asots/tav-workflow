@@ -5,7 +5,7 @@ This guide covers operational details that go beyond the specification in `SKILL
 ## Operating Model
 
 ```text
-Phase 0: Continuity Check - every tier checks MASTER.md; L1 resumes or initializes durable state
+Phase 0: Continuity Check - every tier checks MASTER.md and active .tav/state*.json ownership (read-only for L0); L1 resumes or initializes durable state
 Phase 1: Thinker  - read-only analysis and plan
 Phase 2: Actor    - minimal planned edits
 Phase 3: Verifier - diff review, independent checks, quality gates
@@ -53,7 +53,7 @@ Otherwise rely on the platform's native task tracker. L0 tasks never create stat
 
 `.tav/state.json` tracks a single task. If two L1 tasks run concurrently in the same project, give each its own state file named `.tav/state-<task_id>.json` and resume from the matching file in Phase 0. Never let two cycles write the same state file — the `failure_counts` and `current_phase` of one task must not leak into another.
 
-Each task state has one named active writer. A different session may take over only after an explicit handoff or user reassignment, and verifies the supplied workspace's real `git status --porcelain`, diff, and untracked paths before editing. Distinct tasks with overlapping file ownership require separate, explicitly authorized worktrees; if not available, serialize the overlap under one owner. State-file separation alone does not isolate code edits.
+Each task state has one named active writer. A different session may take over only after an explicit handoff or user reassignment, and verifies the supplied workspace's real `git status --porcelain`, diff, and untracked paths before editing. Distinct tasks with overlapping file ownership require separate, explicitly authorized worktrees; if not available, serialize the overlap under one owner. State-file separation alone does not isolate code edits. L0 tasks also perform a read-only scan of existing active `.tav/state*.json` files (`current_phase` != `complete`) before editing and stay read-only/serialize on overlapping `owned_write_paths` (while still never creating a state file for L0).
 
 #### Optional PreToolUse Write Guardrail (Opt-In)
 
@@ -93,7 +93,7 @@ Eligibility for **Compact L1 mode** is owned by `SKILL.md` Phase 0 ("L1 template
 
 ### Thinker
 
-- Determine the tier first; L2 stops here and routes to `spec-driven-develop`.
+- Determine the tier first; L2 stops here and routes to `spec-driven-develop` by default (an explicit user override after risk disclosure follows the bounded Q4 rules in `references/change-classification.md`: full L1 with recorded risk, never collapsing separately verifiable High-Risk Orchestration Exception stages).
 - In Claude Code, native plan mode can host the Thinker phase; the approved plan is the todo list.
 - Each todo item carries: target file or symbol, specific action, risk level, expected verification evidence.
 - Output contract: `references/templates/thinker-output.md`.

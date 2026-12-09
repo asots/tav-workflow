@@ -94,12 +94,88 @@ function Test-Anchor([string]$text, [string]$anchor) {
 }
 
 # 1. SKILL.md frontmatter metadata.version is the single source of truth
-$skill = Read-Text (Join-Path $skillDir 'SKILL.md')
+$skillPath = Join-Path $skillDir 'SKILL.md'
+$skill = Read-Text $skillPath
 $frontmatter = if ($skill -match '(?s)^---\r?\n(.*?)\r?\n---') { $Matches[1] } else { '' }
 $verMatch = [regex]::Match($frontmatter, '(?m)^metadata:[ \t]*\r?\n(?:[ \t]+.*\r?\n)*?[ \t]+version:[ \t]*(\S+)')
 if (-not $verMatch.Success) { Fail 'SKILL.md frontmatter missing metadata.version'; $skillVer = '<none>' }
 else { $skillVer = $verMatch.Groups[1].Value.Trim(); Ok "SKILL.md metadata.version = $skillVer (source of truth)" }
 if ($frontmatter -match '(?m)^version:') { Fail 'SKILL.md frontmatter has a top-level version field; keep it in metadata.version' }
+
+# 1b. Real YAML frontmatter syntax validation (catches unquoted ": " in plain scalars that regexes miss)
+$pyCmd = Resolve-Python
+if (-not $pyCmd) {
+  Fail 'python interpreter not found to validate SKILL.md YAML frontmatter'
+} else {
+  $yamlCheck = @'
+import re, sys
+from pathlib import Path
+
+def check_skill(path_str: str) -> list[str]:
+    errs: list[str] = []
+    text = Path(path_str).read_text(encoding='utf-8')
+    m = re.match(r'^---\r?\n(.*?)\r?\n---(?:\r?\n|$)', text, re.DOTALL)
+    if not m:
+        return [f'{path_str}: missing YAML frontmatter delimiters']
+    fm = m.group(1)
+    # Zero-dep YAML 1.2 plain-scalar guard (mirrors strict skills CLI parser)
+    in_block = False
+    block_indent = 0
+    for idx, line in enumerate(fm.splitlines(), start=2):
+        stripped = line.strip()
+        if not stripped or stripped.startswith('#'):
+            continue
+        indent = len(line) - len(line.lstrip(' '))
+        if in_block:
+            if indent > block_indent:
+                continue
+            in_block = False
+        kv = re.match(r'^( *)([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$', line)
+        if not kv:
+            continue
+        val = (kv.group(3) or '').strip()
+        if val in ('>', '>-', '>+', '|', '|-', '|+'):
+            in_block = True
+            block_indent = len(kv.group(1))
+            continue
+        if val and val[0] not in ('"', "'", '[', '{') and (': ' in val or val.endswith(':')):
+            errs.append(f'{path_str}:{idx}: unquoted plain scalar contains ": " or trailing ":" (use >- block scalar or quotes)')
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
+    if yaml is not None:
+        try:
+            data = yaml.safe_load(fm)
+        except Exception as exc:
+            errs.append(f'{path_str}: YAML parse error: {exc}')
+            return errs
+        if not isinstance(data, dict):
+            errs.append(f'{path_str}: frontmatter must parse to a mapping')
+        else:
+            for req in ('name', 'description'):
+                if not isinstance(data.get(req), str) or not data[req].strip():
+                    errs.append(f'{path_str}: frontmatter missing non-empty string "{req}"')
+            meta = data.get('metadata')
+            if not isinstance(meta, dict) or not str(meta.get('version', '')).strip():
+                errs.append(f'{path_str}: frontmatter missing metadata.version')
+    return errs
+
+all_errs: list[str] = []
+for arg in sys.argv[1:]:
+    all_errs.extend(check_skill(arg))
+if all_errs:
+    for e in all_errs:
+        print(e)
+    sys.exit(1)
+'@
+  $yamlOut = & $pyCmd -B -c $yamlCheck $skillPath 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    Fail "SKILL.md YAML frontmatter invalid: $($yamlOut -join ' | ')"
+  } else {
+    Ok 'SKILL.md YAML frontmatter parses cleanly'
+  }
+}
 
 # 2. Every other version mention must match
 # Non-ASCII pattern text is built from char codes so this script stays pure

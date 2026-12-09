@@ -49,3 +49,21 @@ jobs:
         run: |
           pwsh scripts/verify.ps1
           bash scripts/validate.sh
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify skill installation with pinned skills CLI
+        shell: bash
+        env:
+          DISABLE_TELEMETRY: '1'
+        run: |
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          (cd "$tmp" && npx --yes skills@1.7.1 add "$GITHUB_WORKSPACE" --agent codex claude-code -y)
+          test -f "$tmp/.agents/skills/tav-workflow/SKILL.md"
+          test -f "$tmp/.claude/skills/tav-workflow/SKILL.md"
