@@ -1,8 +1,8 @@
 # 统一变更分类标准
 
-- **版本**: 1.4.0
-- **适用 Skills**: tav-workflow 3.23.0+, spec-driven-develop 1.32.0+, write-notes-like-deepseek 1.2.0+
-- **最后更新**: 2026-12-01
+- **版本**: 1.5.0
+- **适用 Skills**: tav-workflow 3.25.0+, spec-driven-develop 1.34.0+, write-notes-like-deepseek 1.4.0+
+- **最后更新**: 2026-12-09
 
 ## 目的
 
@@ -183,7 +183,7 @@
    - `tav-workflow/SKILL.md` § "Task Tiering" 与 § "L2 Escalation Signals"
    - `spec-driven-develop/SKILL.md` § "Escalation Signals"
    - `write-notes-like-deepseek/SKILL.md` § "红线"
-3. 将本文件同步到每个 skill 的 `references/change-classification.md`，三份内容必须逐字一致；两个仓库的 `scripts/verify.ps1` 会校验 SHA256，不一致即失败
+3. 将本文件同步到每个 skill 的 `references/change-classification.md`，三份内容必须逐字一致；SDD 与 TAV 的 `scripts/verify.ps1` 会逐字节比对（CRLF 归一后），不一致即失败
 
 ### 版本兼容性
 
@@ -194,6 +194,7 @@
 | 1.2.0 | 3.21.0+ | 1.30.0+ | 1.0.0+ |
 | 1.3.0 | 3.22.0+ | 1.31.0+ | 1.1.0+ |
 | 1.4.0 | 3.23.0+ | 1.32.0+ | 1.2.0+ |
+| 1.5.0 | 3.25.0+ | 1.34.0+ | 1.4.0+ |
 
 ---
 
