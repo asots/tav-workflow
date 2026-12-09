@@ -6,7 +6,7 @@
 
 TAV（Think-Act-Verify，思考-执行-验证）是一个面向范围明确的软件变更的结构化工作流。它将分析、执行、验证三种职责分离，确保每一次非平凡的修改都基于证据、保持最小化、并在宣告完成前经过独立检查。
 
-**版本**：3.24.0
+**版本**：3.25.0
 **状态**：Stable
 
 权威规范位于 [SKILL.md](skills/tav-workflow/SKILL.md)。本 README 面向读者提供概览；schema、命令表、输出契约只在 skill 文件中定义一次，此处仅作引用。
@@ -109,6 +109,7 @@ Phase 4: Completion
 - [examples/rate-limiting.md](skills/tav-workflow/examples/rate-limiting.md) - 完整 L1 演练，含状态文件演化。
 - [examples/refactoring.md](skills/tav-workflow/examples/refactoring.md) - 行为保持的提取重构，含计划不匹配恢复演示。
 - [examples/l0-quick-patch.md](skills/tav-workflow/examples/l0-quick-patch.md) - L0 轻量单遍流程，不建状态文件。
+- [examples/l1-with-ocr-and-note.md](skills/tav-workflow/examples/l1-with-ocr-and-note.md) - 聚焦 L1 协议节选，演示 OCR Standards 委派与 Phase 4 决策笔记闭环。
 - [examples/two-strike-escalation.md](skills/tav-workflow/examples/two-strike-escalation.md) - 两次同阻塞失败触发 `[ESCALATION-REPORT]` 与验证独立性升级。
 
 ## 文档
@@ -119,7 +120,7 @@ Phase 4: Completion
 - [验证命令选择](skills/tav-workflow/references/verification-commands.md) - 栈和 IaC 门禁选择。
 - [状态模板](skills/tav-workflow/references/templates/state.json) - 持久化状态 schema。
 - [Thinker 输出](skills/tav-workflow/references/templates/thinker-output.md) / [Actor 输出](skills/tav-workflow/references/templates/actor-output.md) / [Verifier 输出](skills/tav-workflow/references/templates/verifier-output.md) - 阶段输出格式。
-- [Owned-Paths 写前护栏 Hook](scripts/check-owned-paths-hook.py) - 可选显式启用的 `PreToolUse` 护栏，按 `coordination.owned_write_paths` 拦截越界编辑（自测见 [test-owned-paths-hook.py](scripts/test-owned-paths-hook.py)）。
+- [Owned-Paths 写前护栏 Hook](skills/tav-workflow/scripts/check-owned-paths-hook.py) - 可选显式启用的打包 `PreToolUse` 护栏，按 `coordination.owned_write_paths` 拦截越界编辑（仓库入口见 [scripts/check-owned-paths-hook.py](scripts/check-owned-paths-hook.py)，自测见 [test-owned-paths-hook.py](scripts/test-owned-paths-hook.py)）。
 - [CONTRIBUTING.md](CONTRIBUTING.md) - 如何编辑本技能并运行文档自检。
 
 ## 许可证
@@ -128,5 +129,5 @@ Phase 4: Completion
 
 ---
 
-**TAV Workflow v3.24.0**
+**TAV Workflow v3.25.0**
 *Think-Act-Verify：基于证据的变更、最小化执行、经验证的完成。*

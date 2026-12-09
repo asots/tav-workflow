@@ -6,7 +6,7 @@ English | [简体中文](README.zh-CN.md)
 
 TAV (Think-Act-Verify) is a structured workflow for scoped software changes. It separates analysis, execution, and verification so that every non-trivial edit is evidence-based, minimal, and checked before completion.
 
-**Version**: 3.24.0
+**Version**: 3.25.0
 **Status**: Stable
 
 The authoritative specification lives in [SKILL.md](skills/tav-workflow/SKILL.md). This README is an overview for humans; schemas, command tables, and output contracts are defined once in the skill file and referenced from here.
@@ -109,6 +109,7 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 - [examples/rate-limiting.md](skills/tav-workflow/examples/rate-limiting.md) - full L1 walkthrough including state file evolution.
 - [examples/refactoring.md](skills/tav-workflow/examples/refactoring.md) - behavior-preserving extraction with plan-mismatch recovery.
 - [examples/l0-quick-patch.md](skills/tav-workflow/examples/l0-quick-patch.md) - L0 lightweight single-pass flow with no state file.
+- [examples/l1-with-ocr-and-note.md](skills/tav-workflow/examples/l1-with-ocr-and-note.md) - focused L1 protocol excerpt with OCR Standards delegation and a Phase 4 decision note.
 - [examples/two-strike-escalation.md](skills/tav-workflow/examples/two-strike-escalation.md) - two-strike [ESCALATION-REPORT] with Verifier independence escalation.
 
 ## Documentation
@@ -119,7 +120,7 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 - [Verification Command Selection](skills/tav-workflow/references/verification-commands.md) - stack and IaC gate selection.
 - [State Template](skills/tav-workflow/references/templates/state.json) - durable state schema.
 - [Thinker Output](skills/tav-workflow/references/templates/thinker-output.md) / [Actor Output](skills/tav-workflow/references/templates/actor-output.md) / [Verifier Output](skills/tav-workflow/references/templates/verifier-output.md) - phase output formats.
-- [Owned-Paths PreToolUse Hook](scripts/check-owned-paths-hook.py) - optional opt-in write guardrail enforcing `coordination.owned_write_paths` (tested by [test-owned-paths-hook.py](scripts/test-owned-paths-hook.py)).
+- [Owned-Paths PreToolUse Hook](skills/tav-workflow/scripts/check-owned-paths-hook.py) - optional opt-in packaged write guardrail enforcing `coordination.owned_write_paths` (repository wrapper: [scripts/check-owned-paths-hook.py](scripts/check-owned-paths-hook.py); self-test: [test-owned-paths-hook.py](scripts/test-owned-paths-hook.py)).
 - [CONTRIBUTING.md](CONTRIBUTING.md) - how to edit this skill and run the documentation self-check.
 
 ## License
@@ -128,5 +129,5 @@ If `docs/memory/` is selected as the repository's memory surface, commit it with
 
 ---
 
-**TAV Workflow v3.24.0**
+**TAV Workflow v3.25.0**
 *Think-Act-Verify: evidence-based change, minimal execution, verified completion.*

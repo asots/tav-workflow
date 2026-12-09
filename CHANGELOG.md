@@ -1,5 +1,15 @@
 # TAV Workflow Changelog
 
+## Version 3.25.0 (2026-12-09)
+
+### Paired-skill version probe and review materiality
+
+- **Added**: Phase 0 reads each paired skill's `metadata.version` and compares it with the floors declared in this skill's `compatibility`; a below-floor `write-notes-like-deepseek` degrades to the candidate-only path, a below-floor `spec-driven-develop` keeps the active run but records `handoff contract drift`, and the loaded versions are reported.
+- **Added**: Two-axis review records both axes in one reading pass only for L0 work and L1 diffs under ~20 changed lines that touch no sensitive surface, no contract or behavior, and are not a rework iteration; every other case keeps two passes.
+- **Changed**: Compact L1 eligibility is defined once in `SKILL.md`; `references/implementation-guide.md` points to it instead of restating the rule.
+- **Changed**: The `description` carries Chinese trigger cues; the Phase 0 tombstone rule and the Phase 4 write-target run-on are split into lists.
+- **Changed**: Compatibility floors are `spec-driven-develop >=1.34.0` and `write-notes-like-deepseek >=1.4.0`.
+
 ## Version 3.24.0 (2026-12-08)
 
 ### Cross-session task ownership and handoff

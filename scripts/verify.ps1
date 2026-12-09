@@ -24,19 +24,65 @@ function Ok($msg)   { Write-Host "OK:   $msg" -ForegroundColor Green }
 function Read-Text([string]$path) { Get-Content $path -Raw -Encoding UTF8 }
 
 # Return one Markdown section, including its heading, without adjacent peers.
+# Ignores headings inside fenced code blocks (``` / ~~~).
 function Get-Section([string]$text, [string]$heading) {
   $lines = $text -split "`r?`n"
   $start = -1
+  $fenceChar = $null
+  $fenceLen = 0
   for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match ('^(#{1,6})\s+' + [regex]::Escape($heading) + '\s*$')) { $start = $i; break }
+    $line = $lines[$i]
+    if ($null -eq $fenceChar) {
+      if ($line -match '^\s{0,3}(`{3,}|~{3,})(.*)$') {
+        $marker = $Matches[1]; $info = $Matches[2]
+        if (-not ($marker[0] -eq '`' -and $info.Contains('`'))) {
+          $fenceChar = $marker[0]; $fenceLen = $marker.Length; continue
+        }
+      }
+    } else {
+      if ($line -match ('^\s{0,3}' + [regex]::Escape([string]$fenceChar) + '{' + $fenceLen + ',}\s*$')) {
+        $fenceChar = $null; $fenceLen = 0
+      }
+      continue
+    }
+    if ($line -match ('^(#{1,6})\s+' + [regex]::Escape($heading) + '\s*$')) { $start = $i; break }
   }
   if ($start -lt 0) { return $null }
   $level = ($lines[$start] -replace '^(#+).*$', '$1').Length
   $end = $lines.Count
+  $fenceChar = $null
+  $fenceLen = 0
   for ($i = $start + 1; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match '^(#{1,6})\s' -and $Matches[1].Length -le $level) { $end = $i; break }
+    $line = $lines[$i]
+    if ($null -eq $fenceChar) {
+      if ($line -match '^\s{0,3}(`{3,}|~{3,})(.*)$') {
+        $marker = $Matches[1]; $info = $Matches[2]
+        if (-not ($marker[0] -eq '`' -and $info.Contains('`'))) {
+          $fenceChar = $marker[0]; $fenceLen = $marker.Length; continue
+        }
+      }
+    } else {
+      if ($line -match ('^\s{0,3}' + [regex]::Escape([string]$fenceChar) + '{' + $fenceLen + ',}\s*$')) {
+        $fenceChar = $null; $fenceLen = 0
+      }
+      continue
+    }
+    if ($line -match '^(#{1,6})\s' -and $Matches[1].Length -le $level) { $end = $i; break }
   }
   return ($lines[$start..($end - 1)] -join "`n").Trim()
+}
+
+# Resolve a working Python 3 interpreter (skips WindowsApps Store stubs that fail --version).
+function Resolve-Python {
+  foreach ($candidate in @('python3', 'python')) {
+    $cmd = Get-Command $candidate -ErrorAction SilentlyContinue
+    if (-not $cmd) { continue }
+    try {
+      $null = & $cmd.Source --version 2>&1
+      if ($LASTEXITCODE -eq 0) { return $cmd.Source }
+    } catch { }
+  }
+  return $null
 }
 
 # True when $text has a heading named exactly $anchor (optionally followed by a
@@ -115,19 +161,20 @@ foreach ($r in 'README.md','README.zh-CN.md') {
   if ($script:fail -eq $failsBefore) { Ok "$r internal links resolved" }
 }
 
-# 4. SKILL.md and the references/ + examples/ trees agree in both directions: every
-# named file exists, and every file on disk is named (an unnamed file is unreachable)
+# 4. SKILL.md and the references/ + examples/ + scripts/ trees agree in both directions:
+# every named file exists, and every file on disk is named (an unnamed file is unreachable)
 $failsBefore = $script:fail
-$named = @([regex]::Matches($skill, '(?:references|examples)/[\w\-./]+\.(?:md|json)') | ForEach-Object { $_.Value } | Sort-Object -Unique)
+$named = @([regex]::Matches($skill, '(?:references|examples|scripts)/[\w\-./]+\.(?:md|json|py)') | ForEach-Object { $_.Value } | Sort-Object -Unique)
 foreach ($n in $named) {
   if (-not (Test-Path (Join-Path $skillDir $n))) { Fail "SKILL.md names missing file: $n" }
 }
 $base = (Resolve-Path $skillDir).Path.TrimEnd('\', '/')
-foreach ($f in Get-ChildItem -Path @((Join-Path $skillDir 'references'), (Join-Path $skillDir 'examples')) -Recurse -File) {
+$skillTrees = @('references', 'examples', 'scripts') | ForEach-Object { Join-Path $skillDir $_ } | Where-Object { Test-Path $_ }
+foreach ($f in Get-ChildItem -Path $skillTrees -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]__pycache__[\\/]' -and $_.Extension -notin '.pyc', '.pyo' }) {
   $rel = $f.FullName.Substring($base.Length + 1) -replace '\\', '/'
   if ($named -notcontains $rel) { Fail "file not named in SKILL.md: $rel" }
 }
-if ($script:fail -eq $failsBefore) { Ok "SKILL.md names all $($named.Count) references/examples files, and all exist" }
+if ($script:fail -eq $failsBefore) { Ok "SKILL.md names all $($named.Count) references/examples/scripts files, and all exist" }
 
 # 5. Every rule cited in tests/scenarios.md names a heading that still exists
 $sect = [string][char]0x00A7  # section sign, kept out of literals for ANSI-codepage safety
@@ -293,13 +340,17 @@ elseif (@($ccPaths | Where-Object { -not (Test-Path $_) }).Count -gt 0) {
   foreach ($p in @($ccSpec, $ccDsh)) {
     if (((Read-Text $p) -replace "`r`n", "`n") -cne $canon) { Fail "change-classification.md differs from the tav canonical copy: $p" }
   }
-  if ($script:fail -eq $failsBefore) { Ok 'change-classification.md is byte-identical across the three skill repos' }
+  $wsSharedCc = Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'shared-references/change-classification.md'
+  if (Test-Path $wsSharedCc) {
+    if (((Read-Text $wsSharedCc) -replace "`r`n", "`n") -cne $canon) { Fail "workspace shared-references/change-classification.md differs from the tav canonical copy: $wsSharedCc" }
+  }
+  if ($script:fail -eq $failsBefore) { Ok 'change-classification.md is byte-identical across the three skill repos (and workspace shared-references when present)' }
 }
 
 # 7. Decision-note contract with write-notes-like-deepseek: every .agents/notes/<folder>/
 # this skill names must be a lifecycle (or the archive) that DSH's tree gate accepts
 $dshSkillDir = Join-Path $DshPath 'skills/write-notes-like-deepseek'
-$dshTreePath = Join-Path $dshSkillDir 'scripts/agent-note-tree.ts'
+$dshTreePath = Join-Path $dshSkillDir 'scripts/agent-note-tree.mjs'
 if (-not (Test-Path $dshTreePath)) {
   $msg = "write-notes-like-deepseek not found at '$DshPath' - decision-note contract checks skipped (pass -DshPath to enable)"
   if ($env:CI -eq 'true') { Fail $msg } else { Write-Host "WARN: $msg" -ForegroundColor Yellow }
@@ -323,6 +374,41 @@ if (-not (Test-Path $dshTreePath)) {
     }
   }
   if ($script:fail -eq $failsBefore) { Ok 'decision-note folders and lifecycles match the write-notes-like-deepseek tree gate' }
+}
+
+# 8. Owned-paths guardrail hook self-test
+$pyCmd = Resolve-Python
+$hookTest = Join-Path $root 'scripts/test-owned-paths-hook.py'
+if (-not (Test-Path $hookTest)) {
+  Fail "hook test script missing: $hookTest"
+} else {
+  if (-not $pyCmd) {
+    Fail 'python interpreter not found to run scripts/test-owned-paths-hook.py'
+  } else {
+    $hookOut = & $pyCmd -B $hookTest 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Fail "scripts/test-owned-paths-hook.py failed: $($hookOut -join ' ')"
+    } else {
+      Ok "scripts/test-owned-paths-hook.py passed ($($hookOut | Select-Object -Last 1))"
+    }
+  }
+}
+
+# 9. Scenario eval harness offline check
+$evalScript = Join-Path $root 'scripts/eval-scenarios.py'
+if (-not (Test-Path $evalScript)) {
+  Fail "scenario eval script missing: $evalScript"
+} else {
+  if (-not $pyCmd) {
+    Fail 'python interpreter not found to run scripts/eval-scenarios.py'
+  } else {
+    $evalOut = & $pyCmd -B $evalScript --mode check 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Fail "scripts/eval-scenarios.py --mode check failed: $($evalOut -join ' ')"
+    } else {
+      Ok "scripts/eval-scenarios.py --mode check passed ($($evalOut | Select-Object -Last 1))"
+    }
+  }
 }
 
 if ($script:fail -gt 0) { Write-Host "`n$($script:fail) check(s) FAILED" -ForegroundColor Red; exit 1 }

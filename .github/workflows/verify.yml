@@ -18,21 +18,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout tav-workflow
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           path: tav-workflow
 
       - name: Checkout spec-driven-develop
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           repository: asots/spec_driven_develop
           path: spec-driven-develop
 
       - name: Checkout write-notes-like-deepseek
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           repository: asots/write-notes-like-deepseek
           path: write-notes-like-deepseek
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: tav-workflow self-check
         shell: pwsh

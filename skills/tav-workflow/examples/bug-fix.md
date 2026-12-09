@@ -17,6 +17,12 @@ Phase 1 -> Analyzing
 - Risk level: high (possible production data loss)
 - Escalation: use `spec-driven-develop` first? no
 
+### Session Assignment
+- Coordinator / task owner: `bugfix-session-1` / `bugfix-session-1` (standalone single-session task)
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths and protected/shared paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts` / none
+- Handoff recipient at completion/blocker: `user`
+
 ### Evidence Gathered
 - `src/api/user.ts:89-112` - updateProfile mutates `user.profile.displayName` and calls `user.save()` without `await`; the response is sent before the write completes.
 - `src/models/User.ts:45-67` - `profile` is declared as `Schema.Types.Mixed`; `save()` returns a Promise.
@@ -25,6 +31,9 @@ Phase 1 -> Analyzing
 
 ### Analysis Summary
 - Missing `await` on `user.save()` causes a race: the response returns before the write. The same defect exists in the admin API. Existing tests cannot catch either an incomplete write or a missed Mongoose change notification because they never read the database back.
+
+### Decision Candidates
+- Not applicable: local persistence bug fix with no cross-file contract or architectural decision; the Mongoose Mixed-path lesson goes to memory consolidation, not a decision note.
 
 ### Hard-Bug Evidence
 - Not applicable: repository evidence identifies a direct persistence defect and the API integration seam can reproduce it without diagnostic instrumentation.
@@ -55,6 +64,12 @@ Phase 1 -> Analyzing
 **[Actor - Execution]**
 Phase 2 -> Executing
 
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-091500` / `none`
+- Coordinator / owner session: `bugfix-session-1` / `bugfix-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts`
+
 ### Progress
 1. Completed `src/api/user.ts:100` - added `await`.
 2. Completed `src/api/admin.ts:234` - added `await`.
@@ -72,6 +87,12 @@ Phase 2 -> Executing
 
 ### Blocked Items
 - None.
+
+### Handoff
+- Changed and untracked paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts` (no untracked files)
+- Checks and results: pending Verifier run of `npm test`
+- Commit state: uncommitted
+- Remaining work and next action/owner: run Verifier quality gates / `bugfix-session-1`
 
 ### Notes
 - No planned deviation reported by the Actor; Verifier still determines whether the persistence proof is green.
@@ -92,14 +113,19 @@ expect(updatedUser.profile.displayName).toBe('New Name')
 **[Verifier - Review]**
 Phase 3 -> Reviewing
 
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-091500` / `none`
+- Coordinator / owner session: `bugfix-session-1` / `bugfix-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts`
+
 ### Diff Reviewed
-- `git diff` shows 4 files: two one-line `await` additions, two test assertions added. Matches the plan.
+- `git diff` shows 4 files: two one-line `await` additions, two test assertions added. `git status --porcelain` shows no untracked files. Matches the plan.
 
 ### Verification Items
 
 | Check | Status | Evidence |
 |-------|--------|----------|
-| Requirement met | fail | tests prove updates still not persisted |
 | Syntax/type safety | pass | tsc clean |
 | Tests/lint | fail | 2 tests failing, output below |
 | Compatibility | pass | no API shape change |
@@ -147,6 +173,13 @@ Phase 3 -> Reviewing
 - Files modified: 4 (from `git diff --stat`); files created: 0 (from `git status --porcelain`)
 - Lines changed: +8 -2 (from `git diff --stat`)
 - Scope: incomplete persistence fix plus database-state regression assertions
+
+### Session Handoff
+- Changed and untracked paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts` (no untracked files)
+- Verification commands/results: `npm test` — FAILED (2 persistence assertions returned `Old Name`)
+- Status: blocked (return to Actor)
+- Remaining work/blocker: call `user.markModified('profile')` before `save()` in both endpoints
+- Next action/owner: apply Mixed-path fix and re-verify / `bugfix-session-1`
 ```
 
 ## Phase 2: Actor - Execution (Iteration 2)
@@ -154,6 +187,12 @@ Phase 3 -> Reviewing
 ```markdown
 **[Actor - Execution]**
 Phase 2 (iteration 2) -> Executing
+
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-091500` / `none`
+- Coordinator / owner session: `bugfix-session-1` / `bugfix-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts`
 
 ### Progress
 1. Completed `src/api/user.ts:95-100` - called `markModified('profile')` after the nested mutation and before `save()`.
@@ -172,6 +211,12 @@ Phase 2 (iteration 2) -> Executing
 
 ### Blocked Items
 - None.
+
+### Handoff
+- Changed and untracked paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts` (no untracked files)
+- Checks and results: `npm test` passed on both endpoints after adding `markModified('profile')`
+- Commit state: uncommitted
+- Remaining work and next action/owner: run Verifier iteration 2 review / `bugfix-session-1`
 
 ### Notes
 - The Verifier evidence changed the implementation detail but not the approved persistence behavior or test seam.
@@ -200,14 +245,19 @@ await user.save()
 **[Verifier - Review]**
 Phase 3 (iteration 2) -> Reviewing
 
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-091500` / `none`
+- Coordinator / owner session: `bugfix-session-1` / `bugfix-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts`
+
 ### Diff Reviewed
-- `git diff` shows both endpoints keep document `save()` and now mark the Mixed `profile` path as modified; test assertions remain unchanged.
+- `git diff` shows both endpoints keep document `save()` and now mark the Mixed `profile` path as modified (`+2 -0` added on top of iteration 1's `+8 -2`); `git status --porcelain` shows no untracked files; test assertions remain unchanged.
 
 ### Verification Items
 
 | Check | Status | Evidence |
 |-------|--------|----------|
-| Requirement met | pass | database assertions pass |
 | Syntax/type safety | pass | tsc clean |
 | Tests/lint | pass | 5/5 tests pass |
 | Compatibility | pass | response shape unchanged |
@@ -253,8 +303,15 @@ Phase 3 (iteration 2) -> Reviewing
 
 ### Change Summary
 - Files modified: 4 (from `git diff --stat`); files created: 0 (from `git status --porcelain`)
-- Lines changed: +12 -16 (from `git diff --stat`)
+- Lines changed: +10 -2 (from `git diff --stat`: iteration 1 `+8 -2` plus two `markModified('profile')` lines)
 - Scope: profile/admin update persistence fix plus strengthened tests
+
+### Session Handoff
+- Changed and untracked paths: `src/api/user.ts`, `src/api/admin.ts`, `tests/api/user.test.ts`, `tests/api/admin.test.ts` (no untracked files)
+- Verification commands/results: `npm test` — PASS (5/5)
+- Status: complete (standalone)
+- Remaining work/blocker: none
+- Next action/owner: Phase 4 knowledge consolidation and final report / `bugfix-session-1`
 ```
 
 ## Phase 4: Completion
@@ -279,31 +336,34 @@ applies_to: [src/api/user.ts, src/api/admin.ts]
 - [mongoose-mixed-change-tracking](mongoose-mixed-change-tracking.md): Mongoose Mixed-path persistence rule.
 ```
 
+Post-consolidation verification: reran `git diff`, `git status --porcelain`, and checked added lines in `docs/memory/` for secrets or sensitive data (clean); `git diff --check` passed.
+
 ```markdown
 ## Summary
-- 用户嵌套资料未持久化的根因是 `profile` 为 Mongoose `Mixed` 路径，其深层修改未被自动追踪；缺失 `await` 同时存在但不足以修复问题。已在两个端点的 `save()` 前调用 `markModified('profile')` 并强化测试以校验数据库真实状态。
+- Nested profile updates were not persisted because `profile` is a Mongoose `Schema.Types.Mixed` path whose deep mutations are not tracked automatically; missing `await` calls were also present but insufficient on their own. Added `await` and `user.markModified('profile')` before `save()` in both endpoints and strengthened tests to verify database state directly.
 
 ## Files Changed
-- `src/api/user.ts` (Modified): 更新 `Mixed` 类型的 `profile` 后标记该路径为已修改。
-- `src/api/admin.ts` (Modified): 管理端同一 `profile` 变更追踪缺陷同步修复。
-- `tests/api/user.test.ts` (Modified): 增加数据库回读断言。
-- `tests/api/admin.test.ts` (Modified): 增加数据库回读断言。
+- `src/api/user.ts` (Modified): awaited `user.save()` and called `user.markModified('profile')` after mutating nested `profile` fields.
+- `src/api/admin.ts` (Modified): applied the same `await` and `markModified('profile')` fix to the admin endpoint.
+- `tests/api/user.test.ts` (Modified): added post-request database re-read assertion.
+- `tests/api/admin.test.ts` (Modified): added post-request database re-read assertion.
 
 ## Verification
 - ✅ `npm test` passed (5 passing)
+- ✅ `git diff --check` passed (post-consolidation check)
 
 ## Failed or Skipped Commands
 - None.
 
 ## Residual Risks
-- 生产环境历史丢失的更新无法恢复，建议排查错误日志。
+- Updates silently lost in production before this fix cannot be recovered automatically; review production error logs separately.
 
 ## Next Steps
-- 为其余 6 处 `user.save()` 调用补充数据库状态断言。
+- Add database-state assertions to the remaining 6 `user.save()` call sites.
 
 ## Knowledge Consolidation
 - `docs/memory/MEMORY.md` (Modified only when the surface is declared): linked the new topic entry.
-- `docs/memory/mongoose-mixed-change-tracking.md` (Added only when the surface is declared): Mongoose `Mixed` 路径的深层修改需在保存前标记为已修改。
+- `docs/memory/mongoose-mixed-change-tracking.md` (Added only when the surface is declared): mark Mongoose `Mixed` paths before `save()` after deep nested mutations.
 ```
 
 ## Key Takeaways

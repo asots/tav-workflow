@@ -17,6 +17,12 @@ Phase 1 -> Analyzing
 - Risk level: high (payment and inventory logic; 5 call sites)
 - Escalation: use `spec-driven-develop` first? no (single module, known target)
 
+### Session Assignment
+- Coordinator / task owner: `refactor-session-1` / `refactor-session-1` (standalone single-session task)
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths and protected/shared paths: `src/services/orderService.ts`, `tests/services/orderService.test.ts` / none
+- Handoff recipient at completion/blocker: `user`
+
 ### Evidence Gathered
 - `src/services/orderService.ts:45-245` - processOrder, 201 lines, 7 sequential responsibilities: validate order, check inventory, calculate pricing, process payment, update inventory, send notifications, write audit log.
 - Search `processOrder` - 5 call sites: `src/api/orders.ts:67`, `src/api/orders.ts:123`, `src/workers/orderQueue.ts:45`, `src/cron/retryOrders.ts:78`, and the test file.
@@ -24,6 +30,9 @@ Phase 1 -> Analyzing
 
 ### Analysis Summary
 - Extract each responsibility into a private function of 20-30 lines; `processOrder` becomes a 25-line orchestrator with the same signature, so no call site changes. Existing integration tests remain the behavior contract; do not add tests that bind to private extraction details.
+
+### Decision Candidates
+- Not applicable: behavior-preserving internal extraction within one module; public signature, error boundary, and external contracts are unchanged.
 
 ### Hard-Bug Evidence
 - Not applicable: this is a behavior-preserving refactor with an existing deterministic integration suite, not a diagnosis task.
@@ -45,9 +54,6 @@ Phase 1 -> Analyzing
 8. `src/services/orderService.ts` - rewrite `processOrder` as orchestrator; keep signature and error handling identical.
 9. `tests/services/orderService.test.ts` - add only public-behavior regression cases that the existing integration seam does not cover.
 
-### Long-Task Checkpoint
-- Before todo 5, persist a checkpoint: completed todos, unchanged public signature, commands run so far, and the remaining todo IDs. Resume only after re-reading the checkpoint and `git diff`.
-
 ### Risks
 - Any logic drift during extraction changes order processing behavior.
 - Transaction/error-handling boundaries must stay exactly where they are.
@@ -55,14 +61,22 @@ Phase 1 -> Analyzing
 
 ### Verification Plan
 - `npm test -- orderService` - unchanged integration contract plus public-behavior regression cases.
-- `npm run typecheck`, `npm run lint`.
+- `npm run typecheck`, `npm run lint` — also run `npm run typecheck` at the Phase 2 checkpoint after todo 4 (long card: 9 todos).
 ```
+
+> Checkpointing note: Because this card has 9 todos (5+ todos), Actor persists progress and runs `npm run typecheck` after todo 4 before continuing with todos 5-9.
 
 ## Phase 2: Actor - Execution
 
 ```markdown
 **[Actor - Execution]**
 Phase 2 -> Executing
+
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-101000` / `none`
+- Coordinator / owner session: `refactor-session-1` / `refactor-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/services/orderService.ts`, `tests/services/orderService.test.ts`
 
 ### Progress
 1. Completed todos 1-4, then wrote the planned checkpoint with `git diff` summary and remaining todo IDs 5-9.
@@ -81,6 +95,12 @@ Phase 2 -> Executing
 
 ### Blocked Items
 - None.
+
+### Handoff
+- Changed and untracked paths: `src/services/orderService.ts`, `tests/services/orderService.test.ts` (no untracked files)
+- Checks and results: mid-card checkpoint `npm run typecheck` passed after todo 4; final gates pending Verifier
+- Commit state: uncommitted
+- Remaining work and next action/owner: run Verifier review and integration contract checks / `refactor-session-1`
 
 ### Notes
 - No deviation from the Thinker plan.
@@ -116,14 +136,19 @@ async function processOrder(orderId: string) {
 **[Verifier - Review]**
 Phase 3 -> Reviewing
 
+### Session Assignment
+- Run/task/batch IDs: `none` / `tav-20260706-101000` / `none`
+- Coordinator / owner session: `refactor-session-1` / `refactor-session-1`
+- Workspace / branch: `<current repository checkout>` / `none`
+- Owned write paths: `src/services/orderService.ts`, `tests/services/orderService.test.ts`
+
 ### Diff Reviewed
-- `git diff` shows changes confined to `orderService.ts` and its integration test file; extracted bodies match the original line ranges; error handling and `order.save()` placement unchanged.
+- `git diff` shows changes confined to `orderService.ts` and its integration test file; `git status --porcelain` shows no untracked files; extracted bodies match the original line ranges; error handling and `order.save()` placement unchanged.
 
 ### Verification Items
 
 | Check | Status | Evidence |
 |-------|--------|----------|
-| Requirement met | pass | 1 function -> 8 focused functions |
 | Syntax/type safety | pass | `npm run typecheck` clean |
 | Tests/lint | pass | integration 3/3 unchanged and green; 3 additive public-behavior regression cases pass |
 | Compatibility | pass | signature identical; grep confirms all 4 production call sites compile untouched |
@@ -173,20 +198,27 @@ Phase 3 -> Reviewing
 - Files modified: 2 (from `git diff --stat`); files created: 0 (from `git status --porcelain`)
 - Lines changed: +280 -201 (from `git diff --stat`)
 - Scope: extraction refactor, behavior preserved
+
+### Session Handoff
+- Changed and untracked paths: `src/services/orderService.ts`, `tests/services/orderService.test.ts` (no untracked files)
+- Verification commands/results: `npm test -- orderService` PASS (24 tests); `npm run typecheck` PASS; `npm run lint` PASS
+- Status: complete (standalone)
+- Remaining work/blocker: none
+- Next action/owner: Phase 4 completion and final report / `refactor-session-1`
 ```
 
 ## Phase 4: Completion
 
 ```markdown
 ## Summary
-- 将 201 行的 processOrder 拆分为 7 个单一职责函数加 1 个 25 行编排器，签名不变，行为由原有集成测试保证不变。
+- Extracted the 201-line `processOrder` function into 7 single-responsibility helper functions plus a 25-line orchestrator while keeping its public signature and existing integration behavior unchanged.
 
 ## Files Changed
-- `src/services/orderService.ts` (Modified): 提取 7 个函数并重写编排器。
-- `tests/services/orderService.test.ts` (Modified): 在现有集成测试接缝增加 3 个公开行为回归用例。
+- `src/services/orderService.ts` (Modified): extracted 7 focused helpers and rewrote `processOrder` as an orchestrator.
+- `tests/services/orderService.test.ts` (Modified): added 3 public-behavior regression cases at the existing integration seam.
 
 ## Verification
-- ✅ `npm test -- orderService` passed (24 passing, 集成测试未修改)
+- ✅ `npm test -- orderService` passed (24 passing; pre-existing integration tests unmodified)
 - ✅ `npm run typecheck` passed
 - ✅ `npm run lint` passed
 
@@ -194,10 +226,10 @@ Phase 3 -> Reviewing
 - None.
 
 ## Residual Risks
-- processPayment 直接透传 Stripe 原始错误，信息可读性一般。
+- `processPayment` propagates raw Stripe errors directly, which limits caller-facing error readability.
 
 ## Next Steps
-- 如需更清晰的支付错误信息，单独立项包装 Stripe 异常。
+- If clearer payment error messages are needed, scope a separate task to wrap Stripe exceptions without altering current error contracts silently.
 ```
 
 ## Recovery Scenarios

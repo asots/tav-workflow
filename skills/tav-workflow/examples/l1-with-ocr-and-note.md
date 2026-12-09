@@ -6,6 +6,8 @@ decision note through `write-notes-like-deepseek`. The change is a public HTTP
 behavior change, so the note is required by that skill's red line rather than
 by TAV's memory-capture signals.
 
+> Note: This is a focused protocol excerpt highlighting OCR Standards delegation and Phase 4 decision-note handling, not a full canonical Phase 1-3 phase-output walkthrough (see `examples/rate-limiting.md` for full templates).
+
 ## User Request
 
 "Add a `Retry-After` header to the rate-limit response and cover it with a
@@ -137,44 +139,48 @@ not include the header.
 Run from the host project root:
 
 ```bash
-npx tsx <write-notes-skill-dir>/scripts/verify-agent-note-tree.ts
-npx tsx <write-notes-skill-dir>/scripts/verify-agent-note-format.ts
-npx tsx <write-notes-skill-dir>/scripts/verify-archived-agent-notes.ts
+node <write-notes-skill-dir>/scripts/verify-agent-note-tree.mjs
+node <write-notes-skill-dir>/scripts/verify-agent-note-format.mjs
+node <write-notes-skill-dir>/scripts/verify-archived-agent-notes.mjs
 ```
 
 All three passed. If the host configures the composite script, `npm run
 verify-notes` is equivalent.
 
+### Post-consolidation verification
+
+After writing `.agents/notes/implemented/feature/2026-10-27-retry-after-header.md`, reran `git diff`, `git status --porcelain`, and checked added lines for secrets or sensitive data (clean); `git diff --check` passed.
+
 ### Final report
 
 ```markdown
-## 变更摘要
+## Summary
 - Added `Retry-After` to 429 responses and covered both 429 and 200 behavior.
 - Adjusted the retry calculation to avoid `Retry-After: 0` after the Standards review.
 
-## 涉及文件
+## Files Changed
 - `src/http/rate-limit.ts` (Modified): set the retry hint on 429.
 - `src/http/__tests__/rate-limit.test.ts` (Modified): added header assertions.
 - `.agents/notes/implemented/feature/2026-10-27-retry-after-header.md` (Added): decision record.
 
-## 验证结果
-- `npm test -- rate-limit` passed.
-- `npm run typecheck` passed.
-- `git diff --check` passed.
-- `verify-agent-note-tree`, `verify-agent-note-format`, `verify-archived-agent-notes` passed.
+## Verification
+- ✅ `npm test -- rate-limit` passed.
+- ✅ `npm run typecheck` passed.
+- ✅ `git diff --check` passed.
+- ✅ `verify-agent-note-tree`, `verify-agent-note-format`, `verify-archived-agent-notes` passed.
 
-## 失败或未执行的命令
+## Failed or Skipped Commands
 - None.
 
-## 剩余风险
+## Residual Risks
 - The header is advisory; clients may ignore it.
 - A future sliding-window limiter may need a finer-grained value.
 
-## 后续建议
+## Next Steps
 - Document the header in the API reference.
 - Revisit if the limiter window becomes configurable per route.
 
-## 知识沉淀
+## Knowledge Consolidation
 - `.agents/notes/implemented/feature/2026-10-27-retry-after-header.md` - decision captured: standard `Retry-After` over a body field.
 ```
 

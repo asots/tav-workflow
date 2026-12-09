@@ -57,7 +57,7 @@ Each task state has one named active writer. A different session may take over o
 
 #### Optional PreToolUse Write Guardrail (Opt-In)
 
-When you want mechanical enforcement of `coordination.owned_write_paths` for file-editing tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`), configure the repository's `scripts/check-owned-paths-hook.py` as an opt-in `PreToolUse` hook in your project's `.claude/settings.local.json`:
+When you want mechanical enforcement of `coordination.owned_write_paths` for file-editing tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`), configure the packaged `<skill-dir>/scripts/check-owned-paths-hook.py` (or the repository wrapper `scripts/check-owned-paths-hook.py`) as an opt-in `PreToolUse` hook in your project's `.claude/settings.local.json`:
 
 ```json
 {
@@ -68,7 +68,7 @@ When you want mechanical enforcement of `coordination.owned_write_paths` for fil
         "hooks": [
           {
             "type": "command",
-            "command": "python /path/to/tav-workflow/scripts/check-owned-paths-hook.py"
+            "command": "python /path/to/<skill-dir>/scripts/check-owned-paths-hook.py"
           }
         ]
       }
@@ -77,7 +77,7 @@ When you want mechanical enforcement of `coordination.owned_write_paths` for fil
 }
 ```
 
-Behavior: passes through when no active `.tav/state*.json` declares `owned_write_paths`; allows edits to the task's own state file and owned paths/globs; exits `2` on unowned edits, outside-repo targets, or ambiguous multi-state setups (set `TAV_SESSION_ID` or `TAV_OWNED_PATHS_STATE` to select one state, or `TAV_OWNED_PATHS_MODE=warn` for advisory warnings). This guardrail covers file-editing tools only — it does not inspect arbitrary shell commands and never replaces explicit coordinator ownership assignment.
+Behavior: passes through when no active `.tav/state*.json` declares a non-empty `owned_write_paths`; allows non-ownership updates to the task's own state file and edits inside owned paths/globs (including literal route segments such as `app/users/[id]/page.tsx`); blocks self-widening `owned_write_paths`, changing `owner_session_id`/`coordinator_session_id`, editing sibling `.tav/state*.json` files even when `owned_write_paths` includes `.` (unless `TAV_OWNED_PATHS_ALLOW_REASSIGN=1`), or setting `current_phase` to `complete` to self-disable the guardrail (unless `TAV_OWNED_PATHS_ALLOW_COMPLETE=1` or `TAV_OWNED_PATHS_ALLOW_REASSIGN=1`); fails closed (exit `2`) on malformed state edits, invalid/escaping/non-string `owned_write_paths` entries, `NotebookEdit` targeting state files, invalid glob patterns, unowned edits, mismatched `TAV_SESSION_ID` (even with `TAV_OWNED_PATHS_STATE`), outside-repo targets, or ambiguous/broken multi-state setups (set `TAV_SESSION_ID` or `TAV_OWNED_PATHS_STATE` to select one state, `TAV_OWNED_PATHS_STRICT_SESSION=1` to require exact match even against Claude Code's auto-injected UUID `session_id` in single-state mode, `TAV_OWNED_PATHS_EXTRA_WRITE_TOOLS=edit_file,write_file` to add non-Claude-Code write tool names, or `TAV_OWNED_PATHS_MODE=warn` for advisory warnings). By default this guardrail inspects file-editing tools only — it does not inspect arbitrary shell commands (so tests and git commands still run); set `TAV_OWNED_PATHS_DENY_BASH=1` (and include `Bash` in your hook matcher) when you want strict write-only turns that block shell tools (`Bash`/`bash`/`Shell`/`shell`/`run_command`) while an active scope is enforced. This guardrail never replaces explicit coordinator ownership assignment.
 
 ## Metrics Rules
 
@@ -88,6 +88,8 @@ Report only measurable facts:
 - Never estimate or invent token usage, cost, or wall-clock duration. These are not observable from inside the session and must not appear in state files or reports.
 
 ## Phase Notes
+
+Eligibility for **Compact L1 mode** is owned by `SKILL.md` Phase 0 ("L1 templates"); this guide does not restate it. The output fields stay identical either way — only `Not applicable` optional branches and session-assignment boilerplate are omitted.
 
 ### Thinker
 
@@ -117,7 +119,7 @@ Report only measurable facts:
 - Run configured machine gates first so the review does not spend judgment on failures tooling already reports precisely.
 - Standards evidence cites the repository rule or changed hunk. Generic smell findings are explicitly labeled heuristic and never override a documented project convention.
 - Spec evidence cites the task definition or acceptance criterion and the changed hunk or missing behavior. Report missing/partial work, unauthorized scope, and semantically wrong implementations separately.
-- Preserve the separation with explicit `Standards Review` and `Spec Review` sections in the Verifier output; do not hide either axis inside a generic verification row.
+- Preserve the separation with explicit `Standards Review` and `Spec Review` sections in the Verifier output; do not hide either axis inside a generic verification row. How many reading passes a diff needs is defined by `SKILL.md` § "Two-axis review" (`Materiality`), not here.
 - For hard bugs, rerun both the minimized regression proof and the original feedback loop. Search for the instrumentation tag and verify that every diagnostic probe/harness was removed; any persistent regression proof must be a separately planned test in the normal Actor diff, never retained diagnostic residue.
 - Optional OCR delegate (open-code-review). Load the `open-code-review-delegate` skill when available; do not use the `open-code-review` skill's LLM review path during a TAV review. Probe `ocr --version` and `ocr delegate --help`; when either is unavailable, skip OCR and do the manual Standards pass, and never install it during a review. Otherwise run `ocr delegate preview --format json` from the repository root to list the reviewable files (staged, unstaged, and untracked by default; `--from <ref> --to <ref>` or `-c <commit>` for a range or commit), then `ocr delegate rule --format json <paths>` for their rule groups.
 - Review each reviewable file against its rule group (tracked files through `git diff`, untracked files read in full) and end it as reviewed or skipped with a reason; record that coverage under Standards Review. Delegate mode calls no LLM: OCR only selects files and resolves rules, and the Verifier keeps the judgment, the Spec axis, machine gates, and security review. This paragraph is mirrored in `spec-driven-develop/references/parallel-protocol.md` § "Two-Axis Review Contract"; keep both sides in sync.
